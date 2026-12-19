@@ -568,12 +568,16 @@ def page_predict():
         options += [f"#{i}｜gold={tf.loc[i, 'gold']}" for i in tf.index]
 
     sel = st.selectbox("从测试集载入一条样本（可选）", options, key="pick_sample")
+    gold = None
     if tf is not None and sel != "手动输入":
         idx = int(sel.split("｜")[0].strip("#"))
+        gold = str(tf.loc[idx, "gold"])
         if st.session_state.get("_loaded_sample") != idx:
             st.session_state["q_in"] = tf.loc[idx, "question"]
             st.session_state["a_in"] = tf.loc[idx, "answer"]
             st.session_state["_loaded_sample"] = idx
+        st.info(f"样本 #{idx} 的真实标签（gold，来自 QEvasion 官方测试集）：**{gold}**。"
+                "问题与回答已自动填入下方文本框，点击“运行判定”后各模型预测会标注是否与 gold 一致。")
     if sel == "手动输入":
         st.session_state["_loaded_sample"] = None
 
@@ -617,13 +621,19 @@ def page_predict():
                     pb=pb, pv=pv, pf=pf, base=ID2LABEL[int(base_pred[0])],
                     ver=ID2LABEL[int(ver_pred[0])], fuse=ID2LABEL[int(np.argmax(pf))],
                     casc=ID2LABEL[int(casc[0])], rule=rule, tau=tau, n_low=int(n_low), w=w,
-                    rob=rob, rob_label=rob_label, pf3=pf3, fuse3=fuse3_label, w3=w3, idx=sample_idx)
+                    rob=rob, rob_label=rob_label, pf3=pf3, fuse3=fuse3_label, w3=w3,
+                    idx=sample_idx, gold=gold)
             except Exception as e:
                 st.error(f"模型加载或推理失败：{e}")
 
     if "pred_result" in st.session_state:
         r = st.session_state["pred_result"]
         st.divider()
+        g = r.get("gold")
+        if g:
+            st.markdown(f"#### 真实标签（gold）：{g}" + (f"　（样本 #{int(r['idx'])}）" if r.get("idx") is not None else ""))
+        else:
+            st.caption("手动输入没有标准答案（gold），以下只显示各模型预测；若想对照 gold，请在上方选择一条测试集样本。")
         c1, c2, c3 = st.columns(3)
         for col, title, pred, probs, note in [
             (c1, "基分类器（冻结 E5-small + LR）", r["base"], r["pb"], "query/passage 前缀，512 子词"),
@@ -633,11 +643,14 @@ def page_predict():
             with col:
                 st.markdown(f"**{title}**")
                 st.metric("预测", pred, help=note)
+                if g:
+                    st.caption("✓ 与 gold 一致" if pred == g else f"✗ 与 gold 不一致（gold 为 {g}）")
                 st.plotly_chart(prob_bars([float(x) for x in probs], LABELS, "三类概率"),
                                 width="stretch")
+        casc_mark = "" if not g else ("，✓ 与 gold 一致" if r["casc"] == g else f"，✗ 与 gold 不一致（gold 为 {g}）")
         st.markdown(f"**所选级联规则**：规则 `{r['rule']}`，阈值 τ={r['tau']:.2f}；"
                     f"基分类器置信度低于 τ 才进入验证，本次该样本{'进入' if r['n_low'] else '未进入'}验证，"
-                    f"级联判定为 **{r['casc']}**。")
+                    f"级联判定为 **{r['casc']}**{casc_mark}。")
         st.caption("级联规则与阈值来自训练集 5 折分组交叉验证（按采访 url 分组），测试集只评估一次；规则为 trust_verifier 时，低置信样本直接采用验证器判定。")
 
         if r.get("rob") is not None:
@@ -646,11 +659,15 @@ def page_predict():
             with d1:
                 st.markdown(f"**RoBERTa-base 句对微调（5 折集成）**　样本 #{int(r['idx'])}")
                 st.metric("预测", r["rob_label"], help="概率取自 predictions_roberta.csv（5 折最佳模型概率平均）")
+                if g:
+                    st.caption("✓ 与 gold 一致" if r["rob_label"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
                 st.plotly_chart(prob_bars([float(x) for x in r["rob"]], LABELS, "RoBERTa 三类概率"),
                                 width="stretch")
             with d2:
                 st.markdown("**三视图概率融合（0.30/0.20/0.50）**")
                 st.metric("预测", r["fuse3"], help="0.30 × RoBERTa + 0.20 × E5 + 0.50 × TF-IDF")
+                if g:
+                    st.caption("✓ 与 gold 一致" if r["fuse3"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
                 st.plotly_chart(prob_bars([float(x) for x in r["pf3"]], LABELS, "三视图融合三类概率"),
                                 width="stretch")
             st.caption(f"三视图融合 = {r['w3']['roberta']:.2f} × RoBERTa + {r['w3']['e5']:.2f} × E5 + "
