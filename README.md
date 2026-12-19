@@ -10,7 +10,8 @@
 ├── run_experiment.py      # 主实验：EDA、多数类基线、TF-IDF+LR、冻结 E5-small+LR
 ├── run_transfer.py        # 迁移实验：QNLI 直接迁移/适配训练 + 数据效率（5 seeds）
 ├── run_innovation.py      # 附加探索：置信度门控级联 + 双视图概率融合（OOF 选择）
-├── demo.py                # 交互式测试：输入问题与回答，查看基分类器、验证器与融合结果
+├── demo.py                # 命令行交互测试：输入问题与回答，查看基分类器、验证器与融合结果
+├── app.py                 # 可视化检验平台（Streamlit）：指标复核、样本浏览、实时判定、图表
 ├── requirements.txt
 ├── outputs/               # 指标、预测文件（含概率）、日志
 └── figures/               # 报告图表
@@ -25,10 +26,23 @@ pip install -r requirements.txt
 python run_experiment.py     # 主实验（QEvasion）
 python run_transfer.py       # 迁移 + 数据效率扩展（QNLI）
 python run_innovation.py     # 附加探索（5 折分组交叉验证）
-python demo.py               # 交互式测试
+python demo.py               # 命令行交互测试
+streamlit run app.py         # 可视化检验平台（浏览器打开 http://localhost:8501）
 ```
 
 实验环境：Windows 11、Python 3.14（Anaconda）、PyTorch 2.14（CUDA 13.2，RTX 5060 Laptop GPU）、scikit-learn 1.9、sentence-transformers 6.3。随机种子固定为 42；数据效率与交叉验证使用 42–46。
+
+## 可视化检验平台（app.py）
+
+`app.py` 用 Streamlit 把 `outputs/` 里的预测文件、指标 JSON 与 `figures/` 图表组织成可交互页面，用于独立检验报告中的每个数字：
+
+- **总览**：主任务、迁移与数据效率的核心指标。
+- **指标复核**：选择模型后从 `predictions_*.csv` 重算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json` / `innovation_metrics.json` 逐项对比；可现场重训 TF-IDF 三个配置与 E5 编码并对比（实测差异均为 0.0000）。
+- **样本浏览**：按真实/预测标签、置信度、关键词筛选 308 条测试样本，查看全文与三类概率。
+- **实时判定**：输入英文问题与回答，查看基分类器、验证器、概率融合与级联规则的概率和判定。
+- **图表查看 / 迁移与数据效率 / 使用说明**。
+
+启动：`streamlit run app.py`（需 streamlit、plotly，Anaconda 环境已装）。
 
 ## 数据集
 
