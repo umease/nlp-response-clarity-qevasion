@@ -1,0 +1,31 @@
+[17:45:22] == 步骤1：读取 QEvasion 并检查字段 ==
+[17:45:23] train=3448 test=308
+[17:45:23] clarity_label 取值: ['Ambivalent', 'Clear Non-Reply', 'Clear Reply']
+[17:45:23] evasion_label 取值: ['Claims ignorance', 'Clarification', 'Declining to answer', 'Deflection', 'Dodging', 'Explicit', 'General', 'Implicit', 'Partial/half-answer']
+[17:45:23] [train] 缺失 question=0 answer=0 label=0 url=0 president=0
+[17:45:23] [test] 缺失 question=0 answer=0 label=0 url=0 president=308
+[17:45:23] 完全重复的问答对: train=58 test=0
+[17:45:24] train 问题平均长度 14.46 词，回答平均长度 293.57 词，回答中位数 207，最大 2117
+[17:45:24] test  问题平均长度 15.26 词，回答平均长度 326.31 词，回答中位数 292，最大 1309
+[17:45:24] 训练集分布: Clear Reply=1052(30.5%), Ambivalent=2040(59.2%), Clear Non-Reply=356(10.3%)
+[17:45:24] 测试集分布: Clear Reply=79(25.6%), Ambivalent=206(66.9%), Clear Non-Reply=23(7.5%)
+[17:45:24] 测试集 url 出现在训练集: 118/308 = 38.31%
+[17:45:24] 测试集 title 出现在训练集: 0/308 = 0.00%
+[17:45:24] 测试集 question 文本出现在训练集: 1/308 = 0.32%
+[17:45:24] train 独立采访数(url)=287，test 独立采访数=56
+[17:45:24] 训练集 president 分布: Donald J. Trump=1325, Barack Obama=1010, George W. Bush=714, Joseph R. Biden=399
+[17:45:24] 测试集 president 缺失: 308/308
+[17:45:25] == 步骤2：基线模型 ==
+[17:45:29] [多数类基线] Acc=0.6688 Macro-F1=0.2672
+[17:45:31] [TF-IDF(unigram)无类别权重] Acc=0.6753 Macro-F1=0.3893 CI95=[0.3144,0.4656]
+[17:45:34] [TF-IDF(unigram)balanced] Acc=0.5195 Macro-F1=0.4147 CI95=[0.3468,0.4807]
+[17:45:39] [TF-IDF(unigram+bigram)balanced] Acc=0.5325 Macro-F1=0.4486 CI95=[0.3739,0.5172]
+[17:45:39] 加载 E5-small 并编码（query/passage 前缀，max_seq_length=512）...
+[17:46:06] [冻结 E5-small + LR] Acc=0.5519 Macro-F1=0.4537 CI95=[0.3856,0.5225]
+[17:46:07] == 步骤3：同源采访分组分析 ==
+[17:46:08] [tfidf/overlap] n=118 Acc=0.5424 Macro-F1=0.4348
+[17:46:09] [tfidf/disjoint] n=190 Acc=0.5263 Macro-F1=0.4525
+[17:46:10] [e5/overlap] n=118 Acc=0.5678 Macro-F1=0.4283
+[17:46:10] [e5/disjoint] n=190 Acc=0.5421 Macro-F1=0.4667
+[17:46:10] TF-IDF 误判样本总数: 144；已保存前 40 条到 outputs/misclassified_tfidf.json
+[17:46:10] == 主实验完成 ==

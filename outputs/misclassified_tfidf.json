@@ -1,0 +1,362 @@
+[
+  {
+    "id": 0,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": " Inquiring about the status or information regarding the redline.",
+    "answer": "Well, the world has made it clear that these tests caused us to come together and work in the United Nations to send a clear message to the North Korean regime. We're bound up together with a common strategy to solve this issue peacefully through diplomatic me",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 6,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Do you ever feel like the walls are closing in on you in terms of support for this?",
+    "answer": "[] Jim, I understand how hard it is, and I also understand the stakes. And let me go back to Senator Warner. Senator Warner said, If the plan isn't working, adjust. I agree completely. I haven't seen Baker's report yet, but one of the things I remind you of is",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Clear Non-Reply"
+  },
+  {
+    "id": 11,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Shape of the multinational force",
+    "answer": "In terms of the troops, that's what the meeting Monday is going to be about. And this is one of these issues that requires international consensus. People will put forth ideas, and we'll participate, in terms of trying to help develop a consensus about what th",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 13,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "What have they achieved and what will they leave behind for their successors?",
+    "answer": "Okay, I will start answering. Has it become better, or has it become worse? We always want to have more of a good thing, and we shouldn't forget that the—as we say, the better is the worst enemy of the good.Let us remember the world on the brink of a nuclear d",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 14,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Are you willing to acknowledge that a change may be needed?",
+    "answer": "Steve, we're constantly changing tactics to achieve a strategic goal. Our strategic goal is a country which can defend itself, sustain itself, and govern itself. The strategic goal is to help this young democracy succeed in a world in which extremists are tryi",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 15,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Messages for the Governments of Iran and Syria",
+    "answer": "Want me to start? My message is, give up your nuclear weapon and your nuclear weapon ambitions. That's my message to Syria—I mean, to Iran. And my message to Syria is, become an active participant in the neighborhood for peace. The message is very, very simple",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 16,
+    "gold": "Ambivalent",
+    "pred": "Clear Non-Reply",
+    "question": "What is your philosophy on granting Presidential pardons?",
+    "answer": "You know, I don't have the criterion in front of me, Mark, but we have a strict criterion that we utilize—we being the Justice Department and the White House Counsel. And I, frankly, haven't compared the number of pardons I've given, to any other President. Pe",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 19,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "What makes this more than a piece of paper if you don't have the will of the international community to back it up?",
+    "answer": "Yes. No, listen—all the more reason why we need to help our friends and allies get the forces necessary to help the Lebanese forces keep the cessation of hostilities in place, intact. And that's why we're working with friends, with allies, with Security Counci",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 21,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Was this coordinated with you?",
+    "answer": "No, it wasn't coordinated with me, and my patience ran out on President Asad a long time ago. And the reason why is, is because he houses Hamas; he facilitates Hizballah; suiciders go from his country into Iraq; and he destabilizes Lebanon. And so if he's list",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 29,
+    "gold": "Clear Non-Reply",
+    "pred": "Clear Reply",
+    "question": "Mr. President, if the EU does not receive a definitive answer from Iran on the incentives package by next week, do you foresee the G-8 summit as being a springb",
+    "answer": "I said I wasn't going to answer a hypothetical; now you're trying to get me to answer a hypothetical. The G-8 will be an opportunity for those of us involved with this issue to make it clear to the Iranians that they—we're firm in our resolve for them not to h",
+    "e5_gold": "Clear Non-Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 30,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": " New Policy on Intercepting North Korean Ships",
+    "answer": "Well, this is not simply a U.S. policy; this is a international policy. This was part of what the Security Council resolution calls for, is the interdiction of arms shipments. How that's going to be implemented, how we approach cooperation between various coun",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 32,
+    "gold": "Clear Non-Reply",
+    "pred": "Ambivalent",
+    "question": "Why would you agree with Senator McCain or Senator Obama?",
+    "answer": "No, I appreciate you trying to drag me in the '08 race. And this is the first attempt to do so, and I can understand why you would want to do that.I will tell you that, first of all, the American people have got to understand that here in the White House, we a",
+    "e5_gold": "Clear Non-Reply",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 35,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "How much of a political price do you think you're paying for that right now?",
+    "answer": "I've been talking about gas prices ever since they got high, starting with this—look, I understand gas prices are like a hidden tax—not a hidden tax, it's a tax; it's taking money out of people's pockets. I know that. All the more reason for us to diversify aw",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 44,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": " Has it improved the chances of something like Mideast peace?",
+    "answer": "I think it offers an opportunity as well as a challenge. I think the opportunity is that when you have the kinds of people who were in Tahrir Square, feeling that they have hope and they have opportunity, then they're less likely to channel all their frustrati",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 46,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Concern about financial institutions seeking investments from foreign government-controlled funds.",
+    "answer": "No, I like to get our money back. I think the world that is open for investment and trade is a world that will lead to overall prosperity. It's interesting that they're going to have to do that. My attitude is, is that Wall Street needs to put all their—put it",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 47,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Will you pressure the French to contribute more troops?",
+    "answer": "Well, we're pressing on all. I was asked about the French the other day at Camp David, and I—listen, France has had a very close relationship with Lebanon; there's historical ties with Lebanon. I would hope they would put more troops in. I mean, they understan",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 48,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Is there any chance of getting a deal?",
+    "answer": "Thank you. We are responding to congressional law. And I—let me reinterpret your—is your question, is there flexibility in the law, basically? Yes, I think that if Congress decides there needs to be flexibility, there will flexibility. Interestingly enough, th",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 49,
+    "gold": "Clear Non-Reply",
+    "pred": "Clear Reply",
+    "question": "Will the prison close?",
+    "answer": "Well, I haven't had a chance to fully review what the Court said, Terry. I wish I had, and I could have given you a better answer. As I say, we take the findings seriously. And again, as I understand it—now please don't hold me to this—that there is a way forw",
+    "e5_gold": "Clear Non-Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 51,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "How do you feel about Plan B in general?",
+    "answer": "I believe that Plan B ought to be—ought to require a prescription for minors; that's what I believe. And I support Andy's decision. The President.Thanks for letting me come by the new digs here.",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 52,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Can you continue to sustain the kind of level of spending that you've invested in, in Iraq?",
+    "answer": "I would certainly hope so, because when you say, sustain the level of spending, you're mainly talking about making sure our troops have what it takes to do the job we've asked them to do. I know there's a lot of Members who don't agree with the decisions I've ",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 53,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "What is the magnet?",
+    "answer": "Yes, I would hope it would be international pressure on not only Hizballah, the group of Hizballah within Lebanon, but also its sponsors. And that's the whole purpose of the United States working with allies and friends, is to send a clear message that sponsor",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 54,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Addressing the desire of Cuban exiles to go home and reclaim their property.",
+    "answer": "First of all, Cuba is not a very transparent society, so the only thing I know is what has been speculated. And that is that, on the one hand, he's very ill, and on the other hand, he's going to be coming out of a hospital. I don't know. I really don't know.An",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 58,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Performance of the Fed in handling the financial crisis",
+    "answer": "I'm not going to make news about Ben Bernanke--[]--although I think he has done a fine job under very difficult circumstances.I would say that all financial regulators didn't do everything that needed to be done to prevent the crisis from happening. And that's",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 59,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "What do you say to people who are losing patience with gas prices at $3 a gallon?",
+    "answer": "I've been talking about gas prices ever since they got high, starting with this—look, I understand gas prices are like a hidden tax—not a hidden tax, it's a tax; it's taking money out of people's pockets. I know that. All the more reason for us to diversify aw",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 60,
+    "gold": "Clear Reply",
+    "pred": "Clear Non-Reply",
+    "question": " Request for permission to ask another question on veterans.",
+    "answer": "Go ahead—he hasn't asked his question yet. I rudely interrupted him.The Presidency/Cooperation With Congress/",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Clear Non-Reply"
+  },
+  {
+    "id": 61,
+    "gold": "Clear Reply",
+    "pred": "Clear Non-Reply",
+    "question": "Permission to direct a question to President Hu.",
+    "answer": "Of course.",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 65,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Mr. Harper, can you comment in French and English, please?",
+    "answer": "Thank you. We are responding to congressional law. And I—let me reinterpret your—is your question, is there flexibility in the law, basically? Yes, I think that if Congress decides there needs to be flexibility, there will flexibility. Interestingly enough, th",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 67,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Are the individuals satisfied with the assurances given on the tribal deal?",
+    "answer": "Well, first of all, I appreciate the briefing on the tribal deal. When the President looks me in the eye and says, The tribal deal is intended to reject the Talibanization of the people and that there won't be a Taliban and won't be Al Qaida, I believe him, yo",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 69,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "What did you mean by 'Third Awakening'?",
+    "answer": "No, I said—Mike, thanks. I was just speculating that the culture might be changing, and I was talking about when you're involved with making decisions of historic nature, you won't be around to see the effects of your decisions. And I said that when I work the",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 70,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": " Asking about the President's feelings towards war rhetoric and going to war with Iraq.",
+    "answer": "I don't regret it at all. Removing Saddam Hussein made the world a safer place. And yes, I told the guy— the guy said, Now what could you do over? First of all, you don't get to do things over in my line of work. But I could have used better rhetoric to indica",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 71,
+    "gold": "Clear Non-Reply",
+    "pred": "Clear Reply",
+    "question": "Opinion on the potential duration of the diplomacy process",
+    "answer": "You know, I don't know. I certainly want to solve this problem diplomatically, and I believe the best chance to do so is for there to be more than one voice speaking clearly to the Iranians. And I was pleased that we got a resolution, that there was a group of",
+    "e5_gold": "Clear Non-Reply",
+    "e5_pred": "Clear Non-Reply"
+  },
+  {
+    "id": 73,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Do you stand by this choice?",
+    "answer": "I believe that Plan B ought to be—ought to require a prescription for minors; that's what I believe. And I support Andy's decision. The President.Thanks for letting me come by the new digs here.",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 74,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Are you considering a plan to cut corporate taxes?",
+    "answer": "Actually, we had an interesting discussion on this subject. And if you read carefully the penetrating reporter by the financial reporter—kind of, like, semi-financial reporter—[]—you'll find that it was—I was talking about an idea that has begun to surface as ",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 88,
+    "gold": "Clear Non-Reply",
+    "pred": "Clear Reply",
+    "question": "Mr. President, after 9/11, would the United States have actually attacked Pakistan if President Musharraf had not agreed to cooperate with the war on terrorism?",
+    "answer": "First, let me—she's asking about the Armitage thing. The first I've heard of this was when I read it in the newspaper today. You know, I was—I guess I was taken aback by the harshness of the words.All I can tell you is, is that shortly after 9/11, Secretary Co",
+    "e5_gold": "Clear Non-Reply",
+    "e5_pred": "Clear Reply"
+  },
+  {
+    "id": 89,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "Blame for a government shutdown",
+    "answer": "Well, ultimately, Congress makes the decisions about whether or not we spend money and whether or not we keep this Government open. And if the Republicans in Congress have made a decision that they want to shut down the Government in order to get their way, th",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 90,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": " Is there anything you wish you would have done differently with regard to Iraq?",
+    "answer": "Speaking about books, somebody ought to add up the number of pages that have been written about my administration. There's a lot of books out there. A lot. I don't know if I've set the record or not, but I guess it means that I've made some hard decisions and ",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 91,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "The potential complications in keeping pressure on Iran's sanctions at the United Nations",
+    "answer": "The problem that most of the world has seen in stems from the fact that they hid their program. That's what the NIE says. The '68 agreement that signed contemplated full transparency and openness. They didn't contemplate a regime that would have a covert nucle",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 92,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "Or have you and Musharraf worked out some deal about this already?",
+    "answer": "I am confident that with actionable intelligence, we will be able to bring top Al Qaida to justice. We're in constant communications with the Pakistan Government. It's in their interest that foreign fighters be brought to justice. After all, these are the same",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 93,
+    "gold": "Clear Reply",
+    "pred": "Ambivalent",
+    "question": "What other areas do you believe you're building a record of transformation in, apart from Iraq, that you hope will last the ages?",
+    "answer": "Well, one is to set priorities. That's what I've just done, setting a priority. My message is: We can work together. And here are some key areas where we've got to work together, reauthorization of No Child Left Behind, minimum wage. I hope we're able to work ",
+    "e5_gold": "Clear Reply",
+    "e5_pred": "Ambivalent"
+  },
+  {
+    "id": 95,
+    "gold": "Ambivalent",
+    "pred": "Clear Reply",
+    "question": "And what do you say to Americans who are frustrated by the familiar roadblocks, it seems, of China and Russia on harsh sanctions?",
+    "answer": "I said I wasn't going to answer a hypothetical; now you're trying to get me to answer a hypothetical. The G-8 will be an opportunity for those of us involved with this issue to make it clear to the Iranians that they—we're firm in our resolve for them not to h",
+    "e5_gold": "Ambivalent",
+    "e5_pred": "Ambivalent"
+  }
+]
