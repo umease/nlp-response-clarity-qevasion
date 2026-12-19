@@ -1,0 +1,106 @@
+{
+  "n_test": 308,
+  "roberta_overlap": {
+    "n": 118,
+    "accuracy": 0.6101694915254238,
+    "macro_f1": 0.4781336608717561,
+    "macro_f1_ci95": [
+      0.3674967770812334,
+      0.578211726795152
+    ]
+  },
+  "roberta_disjoint": {
+    "n": 190,
+    "accuracy": 0.7052631578947368,
+    "macro_f1": 0.6690662293499173,
+    "macro_f1_ci95": [
+      0.5814297331023459,
+      0.7445759453371514
+    ]
+  },
+  "e5_overlap": {
+    "n": 118,
+    "accuracy": 0.5677966101694916,
+    "macro_f1": 0.42827280246635085,
+    "macro_f1_ci95": [
+      0.3268466681691834,
+      0.5363758653868052
+    ]
+  },
+  "e5_disjoint": {
+    "n": 190,
+    "accuracy": 0.5421052631578948,
+    "macro_f1": 0.4667014707665114,
+    "macro_f1_ci95": [
+      0.38628651569481204,
+      0.5390172841604927
+    ]
+  },
+  "tfidf_overlap": {
+    "n": 118,
+    "accuracy": 0.5423728813559322,
+    "macro_f1": 0.43478607918263085,
+    "macro_f1_ci95": [
+      0.3023825551683487,
+      0.5506405749107843
+    ]
+  },
+  "tfidf_disjoint": {
+    "n": 190,
+    "accuracy": 0.5263157894736842,
+    "macro_f1": 0.45248538011695905,
+    "macro_f1_ci95": [
+      0.3585690541241555,
+      0.5400774454812578
+    ]
+  },
+  "roberta_cm": [
+    [
+      40,
+      34,
+      5
+    ],
+    [
+      38,
+      149,
+      19
+    ],
+    [
+      0,
+      6,
+      17
+    ]
+  ],
+  "errors": {
+    "roberta": 102,
+    "e5": 138,
+    "tfidf": 144,
+    "cr_amb_confusion_roberta": 72,
+    "cr_amb_share_roberta": 0.7058823529411765,
+    "cnr_recall_roberta": 0.7391304347826086,
+    "roberta_fixes_e5": 78,
+    "e5_fixes_roberta": 42,
+    "roberta_fixes_tfidf": 87,
+    "tfidf_fixes_roberta": 45,
+    "roberta_fixes_both": 47,
+    "both_fix_roberta": 27
+  },
+  "roberta_length": {
+    "short_n": 93,
+    "short_err": 0.3655913978494624,
+    "long_n": 97,
+    "long_err": 0.28865979381443296
+  },
+  "e5_length": {
+    "short_n": 93,
+    "short_err": 0.6021505376344086,
+    "long_n": 97,
+    "long_err": 0.25773195876288657
+  },
+  "tfidf_length": {
+    "short_n": 93,
+    "short_err": 0.5913978494623656,
+    "long_n": 97,
+    "long_err": 0.38144329896907214
+  }
+}

@@ -1,0 +1,11 @@
+[00:33:10] [roberta/overlap] n=118 Acc=0.6102 Macro-F1=0.4781
+[00:33:10] [roberta/disjoint] n=190 Acc=0.7053 Macro-F1=0.6691
+[00:33:11] [e5/overlap] n=118 Acc=0.5678 Macro-F1=0.4283
+[00:33:11] [e5/disjoint] n=190 Acc=0.5421 Macro-F1=0.4667
+[00:33:12] [tfidf/overlap] n=118 Acc=0.5424 Macro-F1=0.4348
+[00:33:12] [tfidf/disjoint] n=190 Acc=0.5263 Macro-F1=0.4525
+[00:33:12] 错误结构：{"roberta": 102, "e5": 138, "tfidf": 144, "cr_amb_confusion_roberta": 72, "cr_amb_share_roberta": 0.7058823529411765, "cnr_recall_roberta": 0.7391304347826086, "roberta_fixes_e5": 78, "e5_fixes_roberta": 42, "roberta_fixes_tfidf": 87, "tfidf_fixes_roberta": 45, "roberta_fixes_both": 47, "both_fix_roberta": 27}
+[00:33:12] [roberta 长度] <=150 词: 0.366 (n=93); >400 词: 0.289 (n=97)
+[00:33:12] [e5 长度] <=150 词: 0.602 (n=93); >400 词: 0.258 (n=97)
+[00:33:12] [tfidf 长度] <=150 词: 0.591 (n=93); >400 词: 0.381 (n=97)
+[00:33:12] RoBERTa 误判 102 条，已写出 outputs/roberta_errors.txt

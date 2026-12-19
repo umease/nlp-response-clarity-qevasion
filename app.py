@@ -2,7 +2,8 @@
 """QEvasion 实验结果检验平台（Streamlit）。
 
 用途：不依赖报告文字，直接从 outputs/ 的预测文件与模型缓存复核论文中的每个数字，
-并支持浏览误判样本、输入新问答实时查看三个模型的概率与判定。
+并支持浏览误判样本、输入新问答实时查看 E5、TF-IDF、双视图融合与级联的判定；
+载入测试集样本时额外显示 RoBERTa 五折模型与三视图融合的缓存结果。
 
 运行（在实验代码目录下）：
     streamlit run app.py
@@ -48,10 +49,10 @@ def read_csv(name):
 
 
 @st.cache_data(show_spinner=False)
-def test_frame():
-    """测试集全文与元信息，用于样本浏览；离线缓存不可用时退回 CSV 截断文本。"""
+def split_frame(split="test"):
+    """数据集的全文与元信息（train 3448 条 / test 308 条）；离线缓存不可用时返回 None。"""
     try:
-        d = load_qevasion()["test"]
+        d = load_qevasion()[split]
         return pd.DataFrame({
             "id": np.arange(d["n"]),
             "question": d["question"],
@@ -62,6 +63,10 @@ def test_frame():
         })
     except Exception:
         return None
+
+
+def test_frame():
+    return split_frame("test")
 
 
 @st.cache_data(show_spinner=False)
@@ -156,35 +161,53 @@ def binary_metrics(df):
             "macro_recall": float(rc), "macro_f1": float(f1)}
 
 
+def merge_with_frame(df, tf):
+    """把预测 CSV 与数据集全文按 id 合并；以数据集中的 gold 与全文为准。"""
+    if tf is None:
+        for c in ["question", "answer", "url", "evasion"]:
+            if c not in df.columns:
+                df[c] = ""
+        return df, False
+    df = df.drop(columns=[c for c in ["question", "answer", "url", "evasion"] if c in df.columns])
+    df = df.merge(tf[["id", "question", "answer", "gold", "url", "evasion"]], on="id", how="left")
+    df["gold"] = tf.set_index("id").loc[df["id"], "gold"].to_numpy()
+    return df, True
+
+
 # ===================== 页面：总览 =====================
 def page_overview():
     st.title("QEvasion 实验结果检验平台")
     st.caption("所有数字来自 outputs/ 下的预测文件与指标 JSON；本平台可逐项复核，不依赖报告中的表格。")
 
     m = read_json("metrics.json")
-    t = read_json("transfer_metrics.json")
-    inn = read_json("innovation_metrics.json")
+    fm = read_json("finetune_metrics.json")
+    em = read_json("ensemble_metrics.json")
+    tf = read_json("transfer_finetune_metrics.json")
+
+    rb10 = tf["data_efficiency"]["10%"]["roberta"]["macro_f1_mean"]
+    rb100 = tf["data_efficiency"]["100%"]["roberta"]["macro_f1_mean"]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("主任务最佳 Macro-F1（冻结 E5）", fmt(m["e5"]["macro_f1"]),
-              help="QEvasion 测试集 308 条，TF-IDF 最佳为 0.4486，二者 95% 置信区间重叠")
-    c2.metric("TF-IDF 最佳 Macro-F1", fmt(m["tfidf_bigram_balanced"]["macro_f1"]),
-              help="unigram+bigram，class_weight=balanced")
-    c3.metric("迁移任务 Macro-F1（QNLI E5）", fmt(t["e5_transfer"]["macro_f1"]),
-              help="QNLI 验证集 800 条抽样")
-    c4.metric("数据效率：TF-IDF 10% 相对完整训练", "93.7%",
-              help="0.5370 / 0.5728；E5 为 86.6%")
+    c1.metric("主任务最佳 Macro-F1（三视图融合）", fmt(em["test"]["fusion"]["macro_f1"]),
+              help="QEvasion 测试集 308 条；RoBERTa 0.5984，冻结 E5 0.4537，TF-IDF 0.4486")
+    c2.metric("单模型最佳 Macro-F1（RoBERTa 微调）", fmt(fm["test"]["macro_f1"]),
+              help="RoBERTa-base 句对微调 5 折集成，Accuracy 0.6688；OOF Macro-F1 0.6090")
+    c3.metric("迁移任务 Macro-F1（QNLI RoBERTa）", fmt(tf["full"]["metrics"]["macro_f1"]),
+              help="QNLI 验证集 800 条；冻结 E5 0.6469，TF-IDF 0.5728")
+    c4.metric("数据效率：RoBERTa 10% 相对完整训练", f"{rb10 / rb100:.1%}",
+              help="0.7505 / 0.8782；TF-IDF 为 93.8%，E5 为 86.6%")
 
     st.markdown("### 主任务结果（QEvasion 测试集 308 条）")
     rows = []
-    for key, name, note in [
-        ("majority", "多数类基线（全判 Ambivalent）", "Accuracy 高但少数类 F1 为 0"),
-        ("tfidf_uni_nocw", "TF-IDF（unigram，无类别权重）", "偏向多数类"),
-        ("tfidf_uni_balanced", "TF-IDF（unigram，balanced）", "少数类召回提升"),
-        ("tfidf_bigram_balanced", "TF-IDF（unigram+bigram，balanced）", "最佳 TF-IDF"),
-        ("e5", "冻结 E5-small + LR", "最佳单模型"),
+    for v, name, note in [
+        (m["majority"], "多数类基线（全判 Ambivalent）", "Accuracy 高但少数类 F1 为 0"),
+        (m["tfidf_uni_nocw"], "TF-IDF（unigram，无类别权重）", "偏向多数类"),
+        (m["tfidf_uni_balanced"], "TF-IDF（unigram，balanced）", "少数类召回提升"),
+        (m["tfidf_bigram_balanced"], "TF-IDF（unigram+bigram，balanced）", "最佳 TF-IDF"),
+        (m["e5"], "冻结 E5-small + LR", "句向量压缩与截断，少数类召回受限"),
+        (fm["test"], "RoBERTa-base 句对微调（5 折集成）", "最佳单模型，OOF Macro-F1 0.6090"),
+        (em["test"]["fusion"], "三视图概率融合（0.30/0.20/0.50）", "最佳总体，较 RoBERTa +4.84 pt"),
     ]:
-        v = m[key]
         rows.append({
             "模型": name, "Accuracy": fmt(v["accuracy"]),
             "Macro-P": fmt(v["macro_precision"]), "Macro-R": fmt(v["macro_recall"]),
@@ -196,10 +219,10 @@ def page_overview():
 
     st.markdown("### 本平台能检验什么")
     st.markdown(
-        "- **指标复核**：从 `predictions_*.csv` 重新计算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json` 逐项对比；还可现场重训 TF-IDF 三个配置与 E5 编码，独立复现报告数字。\n"
-        "- **样本浏览**：按真实标签、预测标签、置信度、关键词筛选 308 条测试样本，查看全文与三类概率。\n"
-        "- **实时判定**：输入任意英文问题与回答，查看基分类器（E5）、验证器（TF-IDF）与双视图融合的概率和判定。\n"
-        "- **图表与迁移**：查看 fig1–fig10、QNLI 迁移与数据效率结果，并从迁移预测文件复核。")
+        "- **指标复核**：从 `predictions_*.csv` 重新计算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`ensemble_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；还可现场重训 TF-IDF 三个配置与 E5 编码，独立复现报告数字。\n"
+        "- **样本浏览**：按真实标签、预测标签、置信度、关键词筛选 308 条测试样本与 3448 条 RoBERTa 袋外样本，查看全文与三类概率。\n"
+        "- **实时判定**：输入任意英文问题与回答，查看基分类器（E5）、验证器（TF-IDF）、双视图融合与级联的概率和判定；载入测试集样本时同时显示 RoBERTa 缓存概率与三视图融合。\n"
+        "- **图表与迁移**：查看 fig1–fig14、QNLI 迁移（含 RoBERTa 0.8835）与数据效率（含 RoBERTa 列），并从迁移预测文件复核。")
 
     st.info("若只想快速验证报告可信度：进入“指标复核”，点“重训 TF-IDF 并对比”，约 15 秒即可看到重训结果与报告值的差异。")
 
@@ -210,7 +233,10 @@ def page_verify():
     st.write("选择模型后，从对应预测文件重新计算指标，并与报告中的数值逐项对比。bootstrap 置信区间使用与实验相同的随机种子 42、1000 次重采样。")
 
     m = read_json("metrics.json")
+    fm = read_json("finetune_metrics.json")
+    em = read_json("ensemble_metrics.json")
     inn = read_json("innovation_metrics.json")
+    w3 = em["weights"]
 
     options = {
         "多数类基线（全判 Ambivalent）": dict(csv="predictions_e5.csv", reported=m["majority"],
@@ -220,11 +246,18 @@ def page_verify():
                                                        note="最佳 TF-IDF 配置的逐样本预测"),
         "冻结 E5-small + LR": dict(csv="predictions_e5.csv", reported=m["e5"], mode="csv",
                                    note="基分类器，query/passage 前缀，512 子词"),
-        "双视图概率融合（w=0.25）": dict(csv="predictions_fusion.csv", reported=inn["test"]["fusion"],
-                                        mode="csv", note="E5 概率 0.25 + TF-IDF 概率 0.75"),
-        "所选级联规则（trust_verifier，τ=0.5）": dict(csv="predictions_innovation.csv",
-                                                     reported=inn["test"]["cascade"], mode="csv",
-                                                     note="规则与阈值由训练集 5 折分组交叉验证选出，测试集只评估一次"),
+        "RoBERTa-base 句对微调（5 折集成）": dict(csv="predictions_roberta.csv", reported=fm["test"],
+                                                 mode="csv",
+                                                 note="测试集概率为 5 折最佳模型概率平均，OOF Macro-F1 0.6090"),
+        "三视图概率融合（0.30/0.20/0.50）": dict(csv="predictions_fusion3.csv",
+                                                reported=em["test"]["fusion"], mode="csv",
+                                                note=f"RoBERTa {w3['roberta']:.2f} + E5 {w3['e5']:.2f} + TF-IDF {w3['tfidf']:.2f}，权重由训练集 5 折 OOF 网格搜索选出"),
+        "双视图概率融合（w=0.25，附加探索）": dict(csv="predictions_fusion.csv",
+                                                 reported=inn["test"]["fusion"], mode="csv",
+                                                 note="E5 概率 0.25 + TF-IDF 概率 0.75，早期探索"),
+        "所选级联规则（trust_verifier，τ=0.5，附加探索）": dict(csv="predictions_innovation.csv",
+                                                             reported=inn["test"]["cascade"], mode="csv",
+                                                             note="规则与阈值由训练集 5 折分组交叉验证选出，测试集只评估一次"),
     }
     choice = st.selectbox("选择要复核的模型", list(options.keys()))
     cfg = options[choice]
@@ -338,68 +371,169 @@ def page_verify():
 
     st.caption("说明：unigram 两个配置在原实验中只保存了指标、未保存逐样本预测文件，因此其逐样本复核只能通过上面的重训完成；其余模型均有 predictions_*.csv 可直接复核。")
 
+    st.divider()
+    st.markdown("### 袋外（OOF）与分组、错误结构复核")
+    st.write("以下数字不依赖 JSON，直接从预测文件与数据集元信息重新计算，用于核对报告 4.3 至 4.5 节的 OOF、同源采访分组、错误互补与长度分桶。")
+
+    with st.expander("RoBERTa 5 折袋外预测（训练集 3448 条）", expanded=False):
+        if st.button("复核 OOF 指标（约 1 秒）", key="btn_oof"):
+            oof = read_csv("predictions_roberta_oof.csv")
+            yt = oof["gold"].map(LABEL2ID).to_numpy()
+            yp = oof["prediction"].map(LABEL2ID).to_numpy()
+            ro = evaluate(yt, yp, n_boot=1000)
+            cmp_oof = compare_table(fm["oof"], ro,
+                                    ["accuracy", "macro_precision", "macro_recall", "macro_f1"],
+                                    ["Accuracy", "Macro-Precision", "Macro-Recall", "Macro-F1"])
+            cm_ok = np.array_equal(np.asarray(fm["oof"]["confusion_matrix"]),
+                                   np.asarray(ro["confusion_matrix"]))
+            txt = (f"Macro-F1 95% CI：报告 [{fm['oof']['macro_f1_ci95'][0]:.4f}, {fm['oof']['macro_f1_ci95'][1]:.4f}]；"
+                   f"复核 [{ro['macro_f1_ci95'][0]:.4f}, {ro['macro_f1_ci95'][1]:.4f}]；"
+                   f"混淆矩阵{'逐元素一致' if cm_ok else '不一致'}。")
+            st.session_state["oof_check"] = (cmp_oof, txt)
+        if "oof_check" in st.session_state:
+            cmp_oof, txt = st.session_state["oof_check"]
+            st.dataframe(cmp_oof, width="stretch", hide_index=True)
+            st.caption(txt)
+
+    with st.expander("同源采访分组、错误互补与长度分桶（roberta_analysis.json）", expanded=False):
+        try:
+            tr, te = qevasion_frames()
+            ra = read_json("roberta_analysis.json")
+            preds = {}
+            for tag, csv_name in [("roberta", "predictions_roberta.csv"), ("e5", "predictions_e5.csv"),
+                                  ("tfidf", "predictions_tfidf.csv")]:
+                d = read_csv(csv_name)
+                preds[tag] = d[["prob_Clear Reply", "prob_Ambivalent", "prob_Clear Non-Reply"]].to_numpy(
+                    dtype=float).argmax(1)
+            train_urls = set(tr["url"])
+            overlap = np.array([u in train_urls for u in te["url"]])
+            y = te["y"]
+
+            rows = []
+            for tag, nm in [("roberta", "RoBERTa"), ("e5", "E5-small"), ("tfidf", "TF-IDF")]:
+                for g, gname, mask in [("overlap", "同源采访（118 条）", overlap),
+                                       ("disjoint", "不同采访（190 条）", ~overlap)]:
+                    rr = evaluate(y[mask], preds[tag][mask], n_boot=500)
+                    rep = ra[f"{tag}_{g}"]
+                    ok = (abs(rep["macro_f1"] - rr["macro_f1"]) < 5e-4
+                          and abs(rep["accuracy"] - rr["accuracy"]) < 5e-4)
+                    rows.append({"模型": nm, "分组": gname,
+                                 "报告 Acc": fmt(rep["accuracy"]), "复核 Acc": fmt(rr["accuracy"]),
+                                 "报告 Macro-F1": fmt(rep["macro_f1"]), "复核 Macro-F1": fmt(rr["macro_f1"]),
+                                 "结论": "一致" if ok else "不一致"})
+            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+
+            err = {t: preds[t] != y for t in preds}
+            e = ra["errors"]
+            cm_r = confusion_matrix(y, preds["roberta"], labels=[0, 1, 2])
+            cr_amb = int(cm_r[0, 1] + cm_r[1, 0])
+            checks = [
+                ("RoBERTa 错误数", int(err["roberta"].sum()), e["roberta"]),
+                ("E5-small 错误数", int(err["e5"].sum()), e["e5"]),
+                ("TF-IDF 错误数", int(err["tfidf"].sum()), e["tfidf"]),
+                ("RoBERTa 修正 E5 的条数", int((err["e5"] & ~err["roberta"]).sum()), e["roberta_fixes_e5"]),
+                ("E5 修正 RoBERTa 的条数", int((err["roberta"] & ~err["e5"]).sum()), e["e5_fixes_roberta"]),
+                ("RoBERTa 修正 TF-IDF 的条数", int((err["tfidf"] & ~err["roberta"]).sum()), e["roberta_fixes_tfidf"]),
+                ("TF-IDF 修正 RoBERTa 的条数", int((err["roberta"] & ~err["tfidf"]).sum()), e["tfidf_fixes_roberta"]),
+                ("E5 与 TF-IDF 均错、RoBERTa 判对", int((err["e5"] & err["tfidf"] & ~err["roberta"]).sum()),
+                 e["roberta_fixes_both"]),
+                ("E5 与 TF-IDF 均对、RoBERTa 判错", int((err["roberta"] & ~err["e5"] & ~err["tfidf"]).sum()),
+                 e["both_fix_roberta"]),
+            ]
+            chk_rows = [{"项目": nm, "复核值": str(v), "报告值": str(rep),
+                         "结论": "一致" if v == rep else "不一致"} for nm, v, rep in checks]
+            chk_rows.append({
+                "项目": "Clear Reply 与 Ambivalent 互混（占错误比例）",
+                "复核值": f"{cr_amb}（{cr_amb / max(1, int(err['roberta'].sum())):.1%}）",
+                "报告值": f"{e['cr_amb_confusion_roberta']}（{e['cr_amb_share_roberta']:.1%}）",
+                "结论": "一致" if cr_amb == e["cr_amb_confusion_roberta"] else "不一致"})
+            st.dataframe(pd.DataFrame(chk_rows), width="stretch", hide_index=True)
+
+            a_len = np.array([len(str(a).split()) for a in te["answer"]])
+            short, long_ = a_len <= 150, a_len > 400
+            len_rows = []
+            for tag, nm in [("roberta", "RoBERTa"), ("e5", "E5-small"), ("tfidf", "TF-IDF")]:
+                s_err, l_err = float(err[tag][short].mean()), float(err[tag][long_].mean())
+                rep = ra[f"{tag}_length"]
+                ok = abs(rep["short_err"] - s_err) < 5e-4 and abs(rep["long_err"] - l_err) < 5e-4
+                len_rows.append({"模型": nm, "≤150 词错误率": f"{s_err:.1%}", "报告值（≤150 词）": f"{rep['short_err']:.1%}",
+                                 ">400 词错误率": f"{l_err:.1%}", "报告值（>400 词）": f"{rep['long_err']:.1%}",
+                                 "结论": "一致" if ok else "不一致"})
+            st.dataframe(pd.DataFrame(len_rows), width="stretch", hide_index=True)
+
+            f3 = read_csv("predictions_fusion3.csv")["prediction"].map(LABEL2ID).to_numpy()
+            ef = f3 != y
+            st.caption(f"三视图融合复核：错误 {int(ef.sum())} 条；融合修正 RoBERTa {int((err['roberta'] & ~ef).sum())} 条，"
+                       f"RoBERTa 修正融合 {int((ef & ~err['roberta']).sum())} 条，两者均错 {int((ef & err['roberta']).sum())} 条；"
+                       f"Clear Reply→Ambivalent {int(((y == 0) & (f3 == 1)).sum())} 条、"
+                       f"Ambivalent→Clear Reply {int(((y == 1) & (f3 == 0)).sum())} 条。")
+        except Exception as exc:
+            st.warning(f"分组复核计算失败：{exc}")
+
 
 # ===================== 页面：样本浏览 =====================
+def browse_view(df, key):
+    """标签筛选、关键词筛选、列表与单条详情（主任务与 OOF 共用）。"""
+    c1, c2, c3, c4 = st.columns([1.2, 1.2, 1.0, 1.6])
+    gold_sel = c1.multiselect("真实标签", LABELS, default=LABELS, key=f"f_gold_{key}")
+    pred_sel = c2.multiselect("预测标签", LABELS, default=LABELS, key=f"f_pred_{key}")
+    only_err = c3.checkbox("只看误判", value=False, key=f"f_err_{key}")
+    kw = c4.text_input("关键词（问题或回答包含）", "", key=f"f_kw_{key}")
+
+    mask = df["gold"].isin(gold_sel) & df["prediction"].isin(pred_sel)
+    if only_err:
+        mask &= df["gold"] != df["prediction"]
+    if kw.strip():
+        k = kw.strip().lower()
+        mask &= (df["question"].astype(str).str.lower().str.contains(k, na=False, regex=False)
+                 | df["answer"].astype(str).str.lower().str.contains(k, na=False, regex=False))
+    view = df[mask].reset_index(drop=True)
+    st.caption(f"筛选结果 {len(view)} 条 / 全部 {len(df)} 条；误判 {int((view['gold'] != view['prediction']).sum())} 条")
+
+    head = view[["id", "gold", "prediction", "confidence", "question"]].copy()
+    head["question"] = head["question"].astype(str).str.slice(0, 90) + "…"
+    st.dataframe(head, width="stretch", hide_index=True, height=300)
+
+    if len(view):
+        ids = view["id"].tolist()
+        sel_id = st.selectbox("查看某条样本详情", ids, key=f"samp_id_{key}")
+        row = view[view["id"] == sel_id].iloc[0]
+        st.markdown(f"**样本 #{int(row['id'])}　真实标签：{row['gold']}　预测：{row['prediction']}　置信度：{row['confidence']:.4f}**")
+        st.markdown("**问题 question**")
+        st.write(row["question"])
+        st.markdown("**回答 interview_answer**")
+        st.write(row["answer"])
+        probs = [float(row[f"prob_{l}"]) for l in LABELS]
+        st.plotly_chart(prob_bars(probs, LABELS, "三类概率"), width="content")
+        if "evasion" in row and pd.notna(row.get("evasion")) and str(row.get("evasion")).strip():
+            st.caption(f"细粒度回避策略（evasion_label）：{row['evasion']}")
+
+
 def page_samples():
     st.title("样本浏览")
-    tab1, tab2 = st.tabs(["主任务 QEvasion（测试集 308 条）", "迁移任务 QNLI（验证集 800 条）"])
+    tab1, tab2, tab3 = st.tabs(["主任务 QEvasion（测试集 308 条）", "迁移任务 QNLI（验证集 800 条）",
+                                "RoBERTa 袋外 OOF（训练集 3448 条）"])
 
     with tab1:
         model_map = {
-            "TF-IDF + LR": "predictions_tfidf.csv",
+            "RoBERTa 句对微调（5 折集成）": "predictions_roberta.csv",
+            "三视图概率融合（0.30/0.20/0.50）": "predictions_fusion3.csv",
             "冻结 E5-small + LR": "predictions_e5.csv",
-            "双视图概率融合": "predictions_fusion.csv",
-            "所选级联规则": "predictions_innovation.csv",
+            "TF-IDF + LR": "predictions_tfidf.csv",
+            "双视图概率融合（w=0.25，附加探索）": "predictions_fusion.csv",
+            "所选级联规则（trust_verifier，τ=0.5，附加探索）": "predictions_innovation.csv",
         }
         mname = st.selectbox("选择模型", list(model_map.keys()), key="samp_model")
         df = read_csv(model_map[mname]).copy()
         tf = test_frame()
-        if tf is not None:
-            df = df.drop(columns=[c for c in ["question", "answer"] if c in df.columns])
-            df = df.merge(tf, on="id", how="left", suffixes=("", "_ds"))
-            df["gold"] = df["gold_ds"] if "gold_ds" in df.columns else df["gold"]
-            # 用数据集中的 gold 覆盖（CSV 中的 gold 与之一致）
-            df["gold"] = tf.set_index("id").loc[df["id"], "gold"].to_numpy()
-        else:
+        df, ok = merge_with_frame(df, tf)
+        if not ok:
             st.warning("未能从离线缓存读取 QEvasion 全文，问题与回答显示为 CSV 中的前 120 字符。")
-
-        c1, c2, c3, c4 = st.columns([1.2, 1.2, 1.0, 1.6])
-        gold_sel = c1.multiselect("真实标签", LABELS, default=LABELS, key="f_gold")
-        pred_sel = c2.multiselect("预测标签", LABELS, default=LABELS, key="f_pred")
-        only_err = c3.checkbox("只看误判", value=False, key="f_err")
-        kw = c4.text_input("关键词（问题或回答包含）", "", key="f_kw")
-
-        mask = df["gold"].isin(gold_sel) & df["prediction"].isin(pred_sel)
-        if only_err:
-            mask &= df["gold"] != df["prediction"]
-        if kw.strip():
-            k = kw.strip().lower()
-            mask &= (df["question"].str.lower().str.contains(k, na=False)
-                     | df["answer"].str.lower().str.contains(k, na=False))
-        view = df[mask].reset_index(drop=True)
-        st.caption(f"筛选结果 {len(view)} 条 / 全部 {len(df)} 条；误判 {int((view['gold'] != view['prediction']).sum())} 条")
-
-        show_cols = ["id", "gold", "prediction", "confidence", "question"]
-        head = view[show_cols].copy()
-        head["question"] = head["question"].str.slice(0, 90) + "…"
-        st.dataframe(head, width="stretch", hide_index=True, height=300)
-
-        if len(view):
-            ids = view["id"].tolist()
-            sel_id = st.selectbox("查看某条样本详情", ids, key="samp_id")
-            row = view[view["id"] == sel_id].iloc[0]
-            st.markdown(f"**样本 #{int(row['id'])}　真实标签：{row['gold']}　预测：{row['prediction']}　置信度：{row['confidence']:.4f}**")
-            st.markdown("**问题 question**")
-            st.write(row["question"])
-            st.markdown("**回答 interview_answer**")
-            st.write(row["answer"])
-            probs = [float(row[f"prob_{l}"]) for l in LABELS]
-            st.plotly_chart(prob_bars(probs, LABELS, "三类概率"), width="content")
-            if "evasion" in row and pd.notna(row.get("evasion")):
-                st.caption(f"细粒度回避策略（evasion_label）：{row['evasion']}")
+        browse_view(df, "test")
 
     with tab2:
         tmap = {
+            "RoBERTa 句对微调": "predictions_transfer_roberta.csv",
             "直接迁移（源域词表）": "predictions_transfer_direct.csv",
             "适配后训练（目标域词表）": "predictions_transfer_adapted.csv",
             "冻结 E5-small + LR": "predictions_transfer_e5.csv",
@@ -412,11 +546,21 @@ def page_samples():
                      width="stretch", hide_index=True, height=300)
         st.caption("QNLI 预测文件只保存 id、gold、prediction、confidence 与两类概率；文本可通过 run_transfer.py 中的抽样方式（种子 42 抽 4000 条训练、种子 43 抽 800 条验证）从 nyu-mll/glue 的 qnli 子集还原。")
 
+    with tab3:
+        oof = read_csv("predictions_roberta_oof.csv").copy()
+        tf_tr = split_frame("train")
+        oof, ok = merge_with_frame(oof, tf_tr)
+        if not ok:
+            st.warning("未能从离线缓存读取训练集全文，问题与回答显示为空。")
+        st.caption("袋外（out-of-fold）预测：5 折中每条样本均由未见过它的那一折模型判定，共 3448 条；与 finetune_metrics.json 的 oof 对应（Macro-F1 0.6090）。")
+        browse_view(oof, "oof")
+
 
 # ===================== 页面：实时判定 =====================
 def page_predict():
     st.title("实时判定")
-    st.write("输入英文问题与回答，查看基分类器（冻结 E5-small + LR）、验证器（TF-IDF + LR）与双视图融合的判定。模型读取 outputs/models/ 的缓存，不重新训练。")
+    st.write("输入英文问题与回答，查看基分类器（冻结 E5-small + LR）、验证器（TF-IDF + LR）、双视图融合与级联的判定；"
+             "从测试集载入样本时，还会显示 RoBERTa 五折模型与三视图融合的缓存结果。模型读取 outputs/ 的缓存，不重新训练。")
 
     tf = test_frame()
     options = ["手动输入"]
@@ -447,20 +591,33 @@ def page_predict():
                                     normalize_embeddings=True, show_progress_bar=False)
                 pb = base.predict_proba(e5)[0]
                 pv = ver.predict_proba(vec.transform(pair_text([q.strip()], [a.strip()])))[0]
-                w = float(read_json("innovation_metrics.json")["oof"]["fusion_selected"]["w_e5"])
-                pf = w * pb + (1 - w) * pv
                 inn = read_json("innovation_metrics.json")
+                w = float(inn["oof"]["fusion_selected"]["w_e5"])
+                pf = w * pb + (1 - w) * pv
                 rule = inn["oof"]["selected"]["rule"]
                 tau = float(inn["oof"]["selected"]["tau"])
                 base_pred = np.array([int(np.argmax(pb))])
                 ver_pred = np.array([int(np.argmax(pv))])
                 casc, n_low = cascade_predict(rule, tau, base_pred, pb.reshape(1, -1), ver_pred)
-                st.session_state["pred_result"] = dict(pb=pb, pv=pv, pf=pf,
-                                                      base=ID2LABEL[int(base_pred[0])],
-                                                      ver=ID2LABEL[int(ver_pred[0])],
-                                                      fuse=ID2LABEL[int(np.argmax(pf))],
-                                                      casc=ID2LABEL[int(casc[0])],
-                                                      rule=rule, tau=tau, n_low=int(n_low), w=w)
+
+                # 测试集样本：读取 RoBERTa 五折缓存的概率，计算三视图融合
+                rob, rob_label, pf3, fuse3_label, w3 = None, None, None, None, None
+                sample_idx = st.session_state.get("_loaded_sample")
+                if sample_idx is not None:
+                    rdf = read_csv("predictions_roberta.csv")
+                    rrow = rdf[rdf["id"] == sample_idx]
+                    if len(rrow):
+                        rob = np.array([float(rrow.iloc[0][f"prob_{l}"]) for l in LABELS])
+                        rob_label = str(rrow.iloc[0]["prediction"])
+                        w3 = read_json("ensemble_metrics.json")["weights"]
+                        pf3 = w3["roberta"] * rob + w3["e5"] * pb + w3["tfidf"] * pv
+                        fuse3_label = ID2LABEL[int(np.argmax(pf3))]
+
+                st.session_state["pred_result"] = dict(
+                    pb=pb, pv=pv, pf=pf, base=ID2LABEL[int(base_pred[0])],
+                    ver=ID2LABEL[int(ver_pred[0])], fuse=ID2LABEL[int(np.argmax(pf))],
+                    casc=ID2LABEL[int(casc[0])], rule=rule, tau=tau, n_low=int(n_low), w=w,
+                    rob=rob, rob_label=rob_label, pf3=pf3, fuse3=fuse3_label, w3=w3, idx=sample_idx)
             except Exception as e:
                 st.error(f"模型加载或推理失败：{e}")
 
@@ -471,7 +628,7 @@ def page_predict():
         for col, title, pred, probs, note in [
             (c1, "基分类器（冻结 E5-small + LR）", r["base"], r["pb"], "query/passage 前缀，512 子词"),
             (c2, "验证器（TF-IDF + LR）", r["ver"], r["pv"], "unigram+bigram，balanced"),
-            (c3, "双视图概率融合", r["fuse"], r["pf"], f"E5 权重 w={r['w']:.2f}"),
+            (c3, "双视图概率融合（附加探索）", r["fuse"], r["pf"], f"E5 权重 w={r['w']:.2f}"),
         ]:
             with col:
                 st.markdown(f"**{title}**")
@@ -483,6 +640,26 @@ def page_predict():
                     f"级联判定为 **{r['casc']}**。")
         st.caption("级联规则与阈值来自训练集 5 折分组交叉验证（按采访 url 分组），测试集只评估一次；规则为 trust_verifier 时，低置信样本直接采用验证器判定。")
 
+        if r.get("rob") is not None:
+            st.markdown("#### RoBERTa 句对微调与三视图融合（测试集缓存概率）")
+            d1, d2 = st.columns(2)
+            with d1:
+                st.markdown(f"**RoBERTa-base 句对微调（5 折集成）**　样本 #{int(r['idx'])}")
+                st.metric("预测", r["rob_label"], help="概率取自 predictions_roberta.csv（5 折最佳模型概率平均）")
+                st.plotly_chart(prob_bars([float(x) for x in r["rob"]], LABELS, "RoBERTa 三类概率"),
+                                width="stretch")
+            with d2:
+                st.markdown("**三视图概率融合（0.30/0.20/0.50）**")
+                st.metric("预测", r["fuse3"], help="0.30 × RoBERTa + 0.20 × E5 + 0.50 × TF-IDF")
+                st.plotly_chart(prob_bars([float(x) for x in r["pf3"]], LABELS, "三视图融合三类概率"),
+                                width="stretch")
+            st.caption(f"三视图融合 = {r['w3']['roberta']:.2f} × RoBERTa + {r['w3']['e5']:.2f} × E5 + "
+                       f"{r['w3']['tfidf']:.2f} × TF-IDF；权重由训练集 5 折 OOF 网格搜索确定，测试集只评估一次。"
+                       "RoBERTa 概率来自测试集预测文件（5 折概率平均），仅对 308 条测试样本提供。")
+        else:
+            st.caption("RoBERTa 五折检查点未随代码缓存（约 2.5 GB），手动输入只计算 E5、TF-IDF、双视图融合与级联；"
+                       "RoBERTa 与三视图融合的判定可在“样本浏览”或上方“从测试集载入一条样本”中查看。")
+
 
 # ===================== 页面：图表查看 =====================
 FIG_INFO = [
@@ -492,20 +669,28 @@ FIG_INFO = [
      "回答长度右偏，均值 293.57 词高于中位数 207 词；三类长度中位数接近，长度本身不足以区分清晰度。"),
     ("fig3_evasion_distribution.png", "图 3  细粒度回避策略分布（训练集 evasion_label）",
      "Explicit 最多，其次为 Dodging、Implicit、General 与 Deflection；细粒度分布解释了粗粒度边界为何模糊。"),
-    ("fig4_source_leakage.png", "图 4  同源采访重叠分析",
-     "测试集 118/308（38.31%）的采访 url 出现在训练集；重叠组与非重叠组的 Macro-F1 接近，未观察到明显分数膨胀。"),
+    ("fig4_source_leakage.png", "图 4  训练集总统分布与测试集同源采访重叠",
+     "训练集 Trump 1325、Obama 1010、Bush 714、Biden 399；测试集 118/308（38.31%）的采访 url 出现在训练集。重叠组并不更容易：RoBERTa 在重叠组 Macro-F1 0.4781、非重叠组 0.6691，未见同源采访导致的分数虚高。"),
     ("fig5_tfidf_confusion.png", "图 5  TF-IDF + LR 混淆矩阵（测试集 308 条）",
      "Clear Reply 79 条中判对 25 条、48 条判为 Ambivalent；Ambivalent 206 条中 66 条判为 Clear Reply。"),
     ("fig6_e5_confusion.png", "图 6  冻结 E5-small + LR 混淆矩阵（测试集 308 条）",
      "Clear Reply 判对 26 条、44 条判为 Ambivalent；Ambivalent 中 51 条判为 Clear Reply，错误结构与 TF-IDF 一致。"),
     ("fig7_data_efficiency.png", "图 7  QNLI 数据效率扩展（5 个随机种子，误差棒为标准差）",
-     "10% 标注下 TF-IDF 达完整训练的 93.7%，E5 为 86.6%；E5 在 100% 时高出 7.41 个百分点。"),
-    ("fig8_transfer_compare.png", "图 8  QNLI 迁移对比",
-     "多数类基线 0.3367，直接迁移 0.5459，适配后 0.5728，冻结 E5 0.6469。"),
-    ("fig9_innovation_dev.png", "图 9  袋外选择过程（上：硬规则级联随阈值；下：融合权重）",
+     "10% 标注下 TF-IDF 达完整训练的 93.8%，E5 为 86.6%，RoBERTa 为 85.5%；RoBERTa 仅用 10%（400 条）的 0.7505 已高于 E5 全量（4000 条）的 0.6469。"),
+    ("fig8_transfer_compare.png", "图 8  QNLI 迁移设置对比（验证集 800 条）",
+     "多数类基线 0.3367，直接迁移 0.5459，适配训练 0.5728，冻结 E5 0.6469，RoBERTa 句对微调 0.8835。"),
+    ("fig9_innovation_dev.png", "图 9  袋外选择过程（上：硬规则级联随阈值；下：双视图融合权重）",
      "规则与阈值、融合权重均在训练集 5 折分组交叉验证上选择，测试集只评估一次。"),
-    ("fig10_innovation_test.png", "图 10  测试集对比（四种方法）",
-     "基分类器 0.4537、验证器 0.4486、级联 0.4400、融合 0.4595；级联下降 1.37 个百分点，融合上升 0.58 个百分点，均不显著。"),
+    ("fig10_innovation_test.png", "图 10  测试集对比（附加探索四种方法）",
+     "基分类器 0.4537、验证器 0.4486、级联 0.4400、双视图融合 0.4595；级联下降 1.37 个百分点，双视图融合上升 0.58 个百分点，均不显著。"),
+    ("fig11_roberta_dev_curve.png", "图 11  RoBERTa 五折微调：各折验证集 Macro-F1 随轮数变化",
+     "五折平均验证 Macro-F1 由第 1 轮 0.3971 升至第 3 轮 0.5900，之后在 0.583 至 0.592 之间波动；各折按验证集 Macro-F1 选最佳轮次（5/5/3/4/3），测试集取 5 折概率平均。"),
+    ("fig12_roberta_confusion.png", "图 12  RoBERTa 句对微调（5 折集成）混淆矩阵（测试集 308 条）",
+     "Clear Reply 79 条判对 40 条；Ambivalent 206 条判对 149 条；Clear Non-Reply 23 条判对 17 条（召回 0.7391，E5 为 0.5217）。主要错误仍是 Clear Reply 与 Ambivalent 互混（72 条，占错误 70.6%）。"),
+    ("fig13_model_compare.png", "图 13  基线模型与 RoBERTa 句对微调对比（测试集 308 条）",
+     "多数类 0.2672、TF-IDF unigram 无权重 0.3893、unigram balanced 0.4147、unigram+bigram balanced 0.4486、E5 0.4537、RoBERTa 0.5984；句对微调较最佳冻结表示提升 14.5 个百分点。"),
+    ("fig14_ensemble_test.png", "图 14  单模型与三视图概率融合对比（测试集 308 条）",
+     "TF-IDF 0.4486、E5 0.4537、RoBERTa 0.5984、三视图融合 0.6468；融合较 RoBERTa 提升 4.84 个百分点（95% CI [-0.26, +9.77]），Acc 0.7240。"),
 ]
 
 
@@ -518,7 +703,7 @@ def page_figures():
     if os.path.exists(path):
         st.image(path, caption=cap, width="stretch")
     else:
-        st.warning(f"未找到 {fn}，请先运行 run_experiment.py / run_transfer.py / run_innovation.py 生成图表。")
+        st.warning(f"未找到 {fn}，请先运行 run_experiment.py / run_transfer.py / run_innovation.py / run_finetune.py / run_ensemble.py 生成图表。")
     st.markdown(f"**读图要点**：{note}")
     st.caption("图表由脚本直接生成，数据源与“指标复核”页一致；图片文件位于 figures/。")
 
@@ -527,24 +712,28 @@ def page_figures():
 def page_transfer():
     st.title("迁移与数据效率")
     t = read_json("transfer_metrics.json")
+    ft = read_json("transfer_finetune_metrics.json")
     st.markdown("### QNLI 迁移结果（验证集 800 条）")
     rows = []
-    for key, name in [("majority", "多数类基线（全判 entailment）"), ("direct_transfer", "直接迁移（源域词表）"),
-                      ("adapted_train", "适配后训练（目标域词表）"), ("e5_transfer", "冻结 E5-small + LR")]:
-        v = t[key]
+    for v, name in [(t["majority"], "多数类基线（全判 entailment）"),
+                    (t["direct_transfer"], "直接迁移（源域词表）"),
+                    (t["adapted_train"], "适配后训练（目标域词表）"),
+                    (t["e5_transfer"], "冻结 E5-small + LR"),
+                    (ft["full"]["metrics"], "RoBERTa-base 句对微调")]:
         rows.append({"设置": name, "Accuracy": fmt(v["accuracy"]), "Macro-F1": fmt(v["macro_f1"]),
                      "95% CI": f"[{v['macro_f1_ci95'][0]:.3f}, {v['macro_f1_ci95'][1]:.3f}]"})
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    st.caption("RoBERTa 行：训练集 4000 条、3 轮（约 63 秒）；数据效率实验使用 5 个随机种子（42–46），均值见下表。")
 
     st.markdown("#### 从迁移预测文件复核")
-    map_ = {"直接迁移": ("predictions_transfer_direct.csv", "direct_transfer"),
-            "适配后训练": ("predictions_transfer_adapted.csv", "adapted_train"),
-            "冻结 E5-small + LR": ("predictions_transfer_e5.csv", "e5_transfer")}
+    map_ = {"直接迁移": ("predictions_transfer_direct.csv", t["direct_transfer"]),
+            "适配后训练": ("predictions_transfer_adapted.csv", t["adapted_train"]),
+            "冻结 E5-small + LR": ("predictions_transfer_e5.csv", t["e5_transfer"]),
+            "RoBERTa 句对微调": ("predictions_transfer_roberta.csv", ft["full"]["metrics"])}
     sel = st.selectbox("选择迁移模型复核", list(map_.keys()), key="tv_sel")
-    csv_name, key = map_[sel]
+    csv_name, rep = map_[sel]
     df = read_csv(csv_name)
     rec = binary_metrics(df)
-    rep = t[key]
     cmp_df = compare_table(rep, rec, ["accuracy", "macro_precision", "macro_recall", "macro_f1"],
                            ["Accuracy", "Macro-Precision", "Macro-Recall", "Macro-F1"])
     st.dataframe(cmp_df, width="stretch", hide_index=True)
@@ -558,15 +747,33 @@ def page_transfer():
 
     st.divider()
     st.markdown("### 数据效率扩展（QNLI，5 个随机种子）")
+    full = {"tfidf": t["data_efficiency"]["100%"]["tfidf"]["macro_f1_mean"],
+            "e5": t["data_efficiency"]["100%"]["e5"]["macro_f1_mean"],
+            "roberta": ft["data_efficiency"]["100%"]["roberta"]["macro_f1_mean"]}
+
+    def mean_std(k, frac):
+        src = t["data_efficiency"][frac][k] if k != "roberta" else ft["data_efficiency"][frac]["roberta"]
+        return f"{src['macro_f1_mean']:.4f} ± {src['macro_f1_std']:.4f}", src["macro_f1_mean"]
+
     rows = []
     for frac in ["10%", "30%", "100%"]:
         d = t["data_efficiency"][frac]
+        tf_txt, tf_m = mean_std("tfidf", frac)
+        e5_txt, e5_m = mean_std("e5", frac)
+        rb_txt, rb_m = mean_std("roberta", frac)
         rows.append({
             "训练比例": frac, "样本数": d["n_train"],
-            "TF-IDF Macro-F1": f"{d['tfidf']['macro_f1_mean']:.4f} ± {d['tfidf']['macro_f1_std']:.4f}",
-            "E5 Macro-F1": f"{d['e5']['macro_f1_mean']:.4f} ± {d['e5']['macro_f1_std']:.4f}",
+            "TF-IDF Macro-F1": tf_txt, "E5 Macro-F1": e5_txt, "RoBERTa Macro-F1": rb_txt,
+            "RoBERTa 相对完整训练": f"{rb_m / full['roberta']:.1%}",
         })
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    st.caption("相对完整训练（100%）：TF-IDF "
+               + " / ".join(f"{t['data_efficiency'][f]['tfidf']['macro_f1_mean'] / full['tfidf']:.1%}" for f in ["10%", "30%", "100%"])
+               + "；E5 "
+               + " / ".join(f"{t['data_efficiency'][f]['e5']['macro_f1_mean'] / full['e5']:.1%}" for f in ["10%", "30%", "100%"])
+               + "；RoBERTa "
+               + " / ".join(f"{ft['data_efficiency'][f]['roberta']['macro_f1_mean'] / full['roberta']:.1%}" for f in ["10%", "30%", "100%"])
+               + "。")
     fig7 = os.path.join(FIG_DIR, "fig7_data_efficiency.png")
     if os.path.exists(fig7):
         st.image(fig7, caption="图 7  QNLI 数据效率扩展（误差棒为标准差）", width=640)
@@ -584,18 +791,35 @@ def page_about():
         "**复核口径**\n"
         "1. 主任务：Macro-F1 为三类 F1 的等权平均；bootstrap 95% CI 使用 1000 次重采样、种子 42。\n"
         "2. 类别级指标：sklearn `precision_recall_fscore_support`，零除记 0。\n"
-        "3. 迁移任务：二分类 Macro-F1 为两类 F1 的平均；QNLI 使用 validation 抽样（种子 43，800 条）。\n"
-        "4. 级联与融合：规则、阈值与权重均在训练集 5 折分组交叉验证（按 url 分组）选择，测试集只评估一次。\n\n"
+        "3. RoBERTa：训练集 5 折分组交叉验证（按采访 url 分组），每折按验证集 Macro-F1 选最佳轮次；OOF 为 3448 条袋外预测，测试集为 5 折最佳模型概率的平均。\n"
+        "4. 三视图融合：权重在训练集 OOF 概率上以 0.05 为步长做 231 组网格搜索，测试集只评估一次；95% CI 为与 RoBERTa 的配对 bootstrap。\n"
+        "5. 迁移任务：二分类 Macro-F1 为两类 F1 的平均；QNLI 使用 validation 抽样（种子 43，800 条），RoBERTa 为 3 轮句对微调。\n"
+        "6. 数据效率：10%/30%/100% 各 5 个随机种子（42–46），报告均值与标准差。\n"
+        "7. 级联与双视图融合（附加探索）：规则、阈值与权重均在训练集 5 折分组交叉验证上选择，测试集只评估一次。\n\n"
         "**数据文件对应**\n"
         "| 文件 | 内容 |\n|---|---|\n"
-        "| metrics.json | 主任务五个模型指标、混淆矩阵、同源采访分组 |\n"
-        "| transfer_metrics.json | 迁移四行结果与数据效率（10/30/100%，5 种子） |\n"
-        "| innovation_metrics.json | 袋外选择网格、级联与融合的测试集结果 |\n"
+        "| metrics.json | 主任务五个基线模型指标、混淆矩阵、同源采访分组 |\n"
+        "| finetune_metrics.json | RoBERTa 五折微调：配置、各折、OOF、测试集、逐折测试与验证曲线 |\n"
+        "| ensemble_metrics.json | 三视图融合权重、OOF 与测试集结果、两两融合对比 |\n"
+        "| roberta_analysis.json | 同源采访分组、错误互补、长度分桶（analyze_roberta.py） |\n"
+        "| transfer_metrics.json | 迁移四行结果与数据效率（TF-IDF / E5，5 种子） |\n"
+        "| transfer_finetune_metrics.json | QNLI RoBERTa 微调、数据效率（5 种子）与训练曲线 |\n"
+        "| innovation_metrics.json | 袋外选择网格、双视图融合与级联的测试集结果（附加探索） |\n"
         "| predictions_*.csv | 逐样本 gold、prediction、confidence 与各类别概率 |\n\n"
+        "**脚本对应**\n"
+        "| 脚本 | 产出 |\n|---|---|\n"
+        "| run_experiment.py | EDA、TF-IDF、E5、fig1–fig6 |\n"
+        "| run_transfer.py | QNLI 迁移与数据效率（TF-IDF / E5） |\n"
+        "| run_innovation.py | 双视图融合与级联、fig9–fig10 |\n"
+        "| run_finetune.py | RoBERTa 五折句对微调、fig11–fig13、predictions_roberta*.csv |\n"
+        "| run_ensemble.py | 三视图融合、fig14、predictions_fusion3.csv |\n"
+        "| analyze_roberta.py | roberta_analysis.json、roberta_errors.txt |\n"
+        "| run_transfer_finetune.py | QNLI RoBERTa 微调与数据效率、重绘 fig7 / fig8 |\n\n"
         "**已知限制**\n"
         "- unigram 两个 TF-IDF 配置未保存逐样本预测文件，只能通过“重训 TF-IDF”复核；\n"
         "- E5 编码依赖本机模型缓存（intfloat/e5-small-v2）与 GPU，首次加载约 10 秒；\n"
-        "- 实时判定中的级联使用 OOF 选中的规则与阈值，结果仅作演示，不构成新的评估。")
+        "- RoBERTa 五折检查点约 2.5 GB，未随代码缓存，实时判定仅对测试集样本显示其缓存概率；\n"
+        "- 实时判定中的级联与双视图融合使用 OOF 选中的规则与权重，结果仅作演示，不构成新的评估。")
     st.caption("如发现报告数字与本平台复核值不一致，请以 predictions_*.csv 的重算结果为准并核对实验日志。")
 
 

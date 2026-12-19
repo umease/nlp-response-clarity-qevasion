@@ -1,0 +1,57 @@
+[23:57:07] == 改进模型：RoBERTa-base 句对微调 ==
+[23:57:07] device=cuda (NVIDIA GeForce RTX 5060 Laptop GPU), torch=2.14.0+cu132, model=roberta-base
+[23:57:07] max_len=512, batch_size=8, lr=2e-05, epochs=6, warmup=0.1, weight_decay=0.01, folds=5
+[23:57:08] 分词完成：train=3448（平均 284 子词），test=308（平均 332 子词），耗时 0.4s
+[23:57:11] [fold 1/5] train=2764 dev=684 类别计数=[843, 1633, 288] 权重=[1.093, 0.564, 3.199] steps=2076
+[23:58:22]   [fold 1] epoch 1: loss=1.0754 dev Acc=0.5819 Macro-F1=0.4339 用时 65s
+[23:59:32]   [fold 1] epoch 2: loss=0.9275 dev Acc=0.5395 Macro-F1=0.4944 用时 64s
+[00:00:41]   [fold 1] epoch 3: loss=0.7997 dev Acc=0.5965 Macro-F1=0.5556 用时 64s
+[00:01:51]   [fold 1] epoch 4: loss=0.6657 dev Acc=0.6184 Macro-F1=0.5783 用时 65s
+[00:03:02]   [fold 1] epoch 5: loss=0.5216 dev Acc=0.6594 Macro-F1=0.6150 用时 65s
+[00:04:13]   [fold 1] epoch 6: loss=0.4113 dev Acc=0.6550 Macro-F1=0.6007 用时 65s
+[00:04:13] [fold 1] 选中 epoch 5（dev Macro-F1=0.6150），该折总耗时 425s
+[00:04:14] [fold 2/5] train=2755 dev=693 类别计数=[840, 1631, 284] 权重=[1.093, 0.563, 3.234] steps=2070
+[00:05:23]   [fold 2] epoch 1: loss=1.0652 dev Acc=0.5209 Macro-F1=0.3872 用时 64s
+[00:06:28]   [fold 2] epoch 2: loss=0.9224 dev Acc=0.6364 Macro-F1=0.5660 用时 58s
+[00:07:40]   [fold 2] epoch 3: loss=0.7773 dev Acc=0.6003 Macro-F1=0.5750 用时 66s
+[00:08:51]   [fold 2] epoch 4: loss=0.6647 dev Acc=0.6277 Macro-F1=0.5824 用时 66s
+[00:10:02]   [fold 2] epoch 5: loss=0.5489 dev Acc=0.6277 Macro-F1=0.5927 用时 65s
+[00:11:13]   [fold 2] epoch 6: loss=0.4374 dev Acc=0.6234 Macro-F1=0.5859 用时 64s
+[00:11:13] [fold 2] 选中 epoch 5（dev Macro-F1=0.5927），该折总耗时 419s
+[00:11:13] [fold 3/5] train=2765 dev=683 类别计数=[844, 1634, 287] 权重=[1.092, 0.564, 3.211] steps=2076
+[00:12:23]   [fold 3] epoch 1: loss=1.0909 dev Acc=0.5666 Macro-F1=0.3712 用时 64s
+[00:13:32]   [fold 3] epoch 2: loss=0.9740 dev Acc=0.6296 Macro-F1=0.5774 用时 63s
+[00:14:42]   [fold 3] epoch 3: loss=0.8144 dev Acc=0.6457 Macro-F1=0.5953 用时 64s
+[00:15:51]   [fold 3] epoch 4: loss=0.6892 dev Acc=0.6032 Macro-F1=0.5664 用时 63s
+[00:17:00]   [fold 3] epoch 5: loss=0.5571 dev Acc=0.6105 Macro-F1=0.5520 用时 63s
+[00:18:12]   [fold 3] epoch 6: loss=0.4534 dev Acc=0.5915 Macro-F1=0.5593 用时 66s
+[00:18:12] [fold 3] 选中 epoch 3（dev Macro-F1=0.5953），该折总耗时 419s
+[00:18:13] [fold 4/5] train=2744 dev=704 类别计数=[838, 1627, 279] 权重=[1.091, 0.562, 3.278] steps=2058
+[00:19:23]   [fold 4] epoch 1: loss=1.0602 dev Acc=0.4148 Macro-F1=0.4282 用时 64s
+[00:20:32]   [fold 4] epoch 2: loss=0.9046 dev Acc=0.6108 Macro-F1=0.5911 用时 63s
+[00:21:41]   [fold 4] epoch 3: loss=0.7713 dev Acc=0.6491 Macro-F1=0.6226 用时 63s
+[00:22:48]   [fold 4] epoch 4: loss=0.6218 dev Acc=0.6548 Macro-F1=0.6302 用时 62s
+[00:23:57]   [fold 4] epoch 5: loss=0.4876 dev Acc=0.6548 Macro-F1=0.6285 用时 62s
+[00:25:06]   [fold 4] epoch 6: loss=0.3710 dev Acc=0.6392 Macro-F1=0.6188 用时 64s
+[00:25:06] [fold 4] 选中 epoch 4（dev Macro-F1=0.6302），该折总耗时 414s
+[00:25:07] [fold 5/5] train=2764 dev=684 类别计数=[843, 1635, 286] 权重=[1.093, 0.564, 3.221] steps=2076
+[00:26:08]   [fold 5] epoch 1: loss=1.0791 dev Acc=0.5585 Macro-F1=0.3652 用时 56s
+[00:27:08]   [fold 5] epoch 2: loss=0.9774 dev Acc=0.5453 Macro-F1=0.4949 用时 55s
+[00:28:13]   [fold 5] epoch 3: loss=0.7974 dev Acc=0.6667 Macro-F1=0.6013 用时 59s
+[00:29:20]   [fold 5] epoch 4: loss=0.6608 dev Acc=0.6228 Macro-F1=0.5598 用时 62s
+[00:30:27]   [fold 5] epoch 5: loss=0.5358 dev Acc=0.5980 Macro-F1=0.5725 用时 61s
+[00:31:34]   [fold 5] epoch 6: loss=0.4429 dev Acc=0.5936 Macro-F1=0.5711 用时 61s
+[00:31:34] [fold 5] 选中 epoch 3（dev Macro-F1=0.6013），该折总耗时 388s
+[00:31:34] == 汇总：袋外（OOF）与测试集评估 ==
+[00:31:36] [OOF 3448] Acc=0.6508 Macro-F1=0.6090 CI95=[0.5897,0.6278]
+[00:31:37] [测试集 308] Acc=0.6688 Macro-F1=0.5984 CI95=[0.5294,0.6626]
+[00:31:37]   Clear Reply: P=0.5128 R=0.5063 F1=0.5096 (n=79)
+[00:31:37]   Ambivalent: P=0.7884 R=0.7233 F1=0.7544 (n=206)
+[00:31:37]   Clear Non-Reply: P=0.4146 R=0.7391 F1=0.5312 (n=23)
+[00:31:37]   [单折测试] fold 1: Acc=0.6266 Macro-F1=0.5706
+[00:31:37]   [单折测试] fold 2: Acc=0.6461 Macro-F1=0.5757
+[00:31:37]   [单折测试] fold 3: Acc=0.6558 Macro-F1=0.5530
+[00:31:37]   [单折测试] fold 4: Acc=0.6331 Macro-F1=0.5704
+[00:31:37]   [单折测试] fold 5: Acc=0.7305 Macro-F1=0.5726
+[00:31:37]   单折测试 均值±标准差：Acc=0.6584±0.0419，Macro-F1=0.5685±0.0089
+[00:31:38] == 句对微调完成 ==

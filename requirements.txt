@@ -1,3 +1,4 @@
+# 基础依赖（主实验、迁移、微调与可视化平台）
 datasets>=2.14
 transformers>=4.40
 sentence-transformers>=3.0
@@ -10,3 +11,10 @@ seaborn>=0.13
 torch>=2.0
 streamlit>=1.40
 plotly>=5.0
+# 分词与离线加载：RoBERTa 使用 byte-level BPE，E5 使用 sentencepiece；tiktoken 不是必需项
+sentencepiece>=0.2
+protobuf>=4.0
+# 说明：
+# 1) transformers 5.x 默认加载自定义 kernels 时会联网，脚本统一设置 use_kernels=False；
+# 2) 本机 PyTorch 上非 fused 的 AdamW 在 bf16 训练中会出现 NaN，微调脚本使用 AdamW(fused=True)；
+# 3) 离线环境需预先缓存 ailsntua/QEvasion、nyu-mll/glue（qnli）、roberta-base、intfloat/e5-small-v2。

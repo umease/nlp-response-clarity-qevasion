@@ -58,6 +58,13 @@ class Tee:
         self.stdout.flush()
         self.file.flush()
 
+    def isatty(self):
+        return False
+
+    @property
+    def encoding(self):
+        return "utf-8"
+
     def close(self):
         self.file.close()
 
