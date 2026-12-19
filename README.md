@@ -52,7 +52,7 @@ streamlit run app.py              # 可视化检验平台（浏览器打开 http
 - **总览**：主任务（三视图融合 0.6468、RoBERTa 0.5984）、迁移（QNLI RoBERTa 0.8835）与数据效率的核心指标。
 - **指标复核**：选择模型后从 `predictions_*.csv` 重算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`ensemble_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；可现场重训 TF-IDF 三个配置与 E5 编码并对比（实测差异均为 0.0000）；另有 RoBERTa 袋外（OOF）复核，以及同源采访分组、错误互补与长度分桶的复核。
 - **样本浏览**：按真实/预测标签、置信度、关键词筛选 308 条测试样本与 3448 条 RoBERTa 袋外样本，查看全文与三类概率。
-- **实时判定**：输入英文问题与回答，查看基分类器、验证器、双视图融合与级联的概率和判定；载入测试集样本时同时显示 RoBERTa 缓存概率与三视图融合。
+- **实时判定**：输入英文问题与回答，查看基分类器、验证器、双视图融合与级联的概率和判定；载入测试集样本时显示真实标签（gold）、RoBERTa 缓存概率与三视图融合，并标注各模型预测是否与 gold 一致。
 - **图表查看 / 迁移与数据效率 / 使用说明**。
 
 启动：`streamlit run app.py`（需 streamlit、plotly，Anaconda 环境已装）。
