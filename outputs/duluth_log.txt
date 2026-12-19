@@ -1,0 +1,58 @@
+[03:01:04] == 改进模型 2：DeBERTa-v3-base 句对微调（Duluth 方案） ==
+[03:01:04] device=cuda (NVIDIA GeForce RTX 5060 Laptop GPU), torch=2.14.0+cu132, transformers=5.27.0, model=microsoft/deberta-v3-base
+[03:01:04] max_len=512, batch=4 x accum=8 (有效 32), lr=3e-05, llrd_alpha=0.9, focal_gamma=2.0, epochs=6, warmup=0.15, weight_decay=0.01, patience=3, folds=5
+[03:01:08] 分词完成：train=3448（平均 287 子词），test=308（平均 335 子词），耗时 3.0s
+[03:01:08] 布尔话语特征：affirmative_question 训练集占比 0.414、测试集 0.393；multiple_questions 训练集占比 0.097、测试集 0.120
+[03:01:13] [fold 1/5] train=2764 dev=684 类别计数=[843, 1633, 288] 权重=[1.093, 0.564, 3.199] steps/epoch=87
+[03:03:34]   [fold 1] epoch 1: loss=0.4883 dev Acc=0.5819 Macro-F1=0.3940 用时 127s
+[03:05:59]   [fold 1] epoch 2: loss=0.3778 dev Acc=0.6257 Macro-F1=0.5471 用时 130s
+[03:08:28]   [fold 1] epoch 3: loss=0.3147 dev Acc=0.5760 Macro-F1=0.5574 用时 133s
+[03:11:10]   [fold 1] epoch 4: loss=0.2204 dev Acc=0.5117 Macro-F1=0.5397 用时 141s
+[03:13:46]   [fold 1] epoch 5: loss=0.1778 dev Acc=0.5950 Macro-F1=0.5957 用时 140s
+[03:16:23]   [fold 1] epoch 6: loss=0.1594 dev Acc=0.6140 Macro-F1=0.6081 用时 142s
+[03:16:23] [fold 1] 选中 epoch 6（dev Macro-F1=0.6081），该折总耗时 915s
+[03:16:24] [fold 2/5] train=2755 dev=693 类别计数=[840, 1631, 284] 权重=[1.093, 0.563, 3.234] steps/epoch=87
+[03:18:59]   [fold 2] epoch 1: loss=0.5006 dev Acc=0.5195 Macro-F1=0.3450 用时 138s
+[03:21:35]   [fold 2] epoch 2: loss=0.3691 dev Acc=0.4805 Macro-F1=0.4484 用时 139s
+[03:24:10]   [fold 2] epoch 3: loss=0.2807 dev Acc=0.4935 Macro-F1=0.5052 用时 139s
+[03:26:46]   [fold 2] epoch 4: loss=0.1928 dev Acc=0.6147 Macro-F1=0.5921 用时 140s
+[03:29:22]   [fold 2] epoch 5: loss=0.1575 dev Acc=0.6580 Macro-F1=0.6140 用时 139s
+[03:31:58]   [fold 2] epoch 6: loss=0.1331 dev Acc=0.5859 Macro-F1=0.5745 用时 140s
+[03:31:58] [fold 2] 选中 epoch 5（dev Macro-F1=0.6140），该折总耗时 934s
+[03:31:58] [fold 3/5] train=2765 dev=683 类别计数=[844, 1634, 287] 权重=[1.092, 0.564, 3.211] steps/epoch=87
+[03:34:34]   [fold 3] epoch 1: loss=0.4852 dev Acc=0.3133 Macro-F1=0.2778 用时 140s
+[03:37:11]   [fold 3] epoch 2: loss=0.3697 dev Acc=0.6018 Macro-F1=0.5365 用时 141s
+[03:39:47]   [fold 3] epoch 3: loss=0.2859 dev Acc=0.5637 Macro-F1=0.5583 用时 140s
+[03:42:24]   [fold 3] epoch 4: loss=0.1986 dev Acc=0.6223 Macro-F1=0.5981 用时 141s
+[03:45:00]   [fold 3] epoch 5: loss=0.1530 dev Acc=0.6193 Macro-F1=0.6010 用时 140s
+[03:47:36]   [fold 3] epoch 6: loss=0.1305 dev Acc=0.6384 Macro-F1=0.6110 用时 140s
+[03:47:36] [fold 3] 选中 epoch 6（dev Macro-F1=0.6110），该折总耗时 938s
+[03:47:36] [fold 4/5] train=2744 dev=704 类别计数=[838, 1627, 279] 权重=[1.091, 0.562, 3.278] steps/epoch=86
+[03:50:12]   [fold 4] epoch 1: loss=0.5168 dev Acc=0.4972 Macro-F1=0.4162 用时 139s
+[03:52:48]   [fold 4] epoch 2: loss=0.3945 dev Acc=0.3878 Macro-F1=0.4110 用时 140s
+[03:55:22]   [fold 4] epoch 3: loss=0.3071 dev Acc=0.5696 Macro-F1=0.5714 用时 138s
+[03:57:56]   [fold 4] epoch 4: loss=0.2463 dev Acc=0.5312 Macro-F1=0.5438 用时 138s
+[04:00:32]   [fold 4] epoch 5: loss=0.1916 dev Acc=0.6051 Macro-F1=0.6005 用时 139s
+[04:03:06]   [fold 4] epoch 6: loss=0.1512 dev Acc=0.6080 Macro-F1=0.6004 用时 138s
+[04:03:06] [fold 4] 选中 epoch 5（dev Macro-F1=0.6005），该折总耗时 930s
+[04:03:07] [fold 5/5] train=2764 dev=684 类别计数=[843, 1635, 286] 权重=[1.093, 0.564, 3.221] steps/epoch=87
+[04:05:40]   [fold 5] epoch 1: loss=0.5028 dev Acc=0.2982 Macro-F1=0.2687 用时 137s
+[04:08:13]   [fold 5] epoch 2: loss=0.4122 dev Acc=0.4415 Macro-F1=0.4605 用时 137s
+[04:10:46]   [fold 5] epoch 3: loss=0.3147 dev Acc=0.6140 Macro-F1=0.5792 用时 137s
+[04:13:19]   [fold 5] epoch 4: loss=0.2450 dev Acc=0.5482 Macro-F1=0.5789 用时 137s
+[04:15:52]   [fold 5] epoch 5: loss=0.1930 dev Acc=0.5936 Macro-F1=0.5889 用时 137s
+[04:18:26]   [fold 5] epoch 6: loss=0.1612 dev Acc=0.6418 Macro-F1=0.6278 用时 138s
+[04:18:26] [fold 5] 选中 epoch 6（dev Macro-F1=0.6278），该折总耗时 920s
+[04:18:26] == 汇总：袋外（OOF）与测试集评估 ==
+[04:18:28] [OOF 3448] Acc=0.6314 Macro-F1=0.6127 CI95=[0.5943,0.6313]
+[04:18:29] [测试集 308] Acc=0.6201 Macro-F1=0.5841 CI95=[0.5118,0.6499]
+[04:18:29]   Clear Reply: P=0.4298 R=0.6582 F1=0.5200 (n=79)
+[04:18:29]   Ambivalent: P=0.8000 R=0.6019 F1=0.6870 (n=206)
+[04:18:29]   Clear Non-Reply: P=0.4688 R=0.6522 F1=0.5455 (n=23)
+[04:18:29]   [单折测试] fold 1: Acc=0.5844 Macro-F1=0.5527
+[04:18:29]   [单折测试] fold 2: Acc=0.6558 Macro-F1=0.5620
+[04:18:29]   [单折测试] fold 3: Acc=0.6623 Macro-F1=0.6039
+[04:18:29]   [单折测试] fold 4: Acc=0.5714 Macro-F1=0.5589
+[04:18:29]   [单折测试] fold 5: Acc=0.5682 Macro-F1=0.5361
+[04:18:29]   单折测试 均值±标准差：Acc=0.6084±0.0467，Macro-F1=0.5627±0.0251
+[04:18:29] == DeBERTa（Duluth 方案）微调完成 ==

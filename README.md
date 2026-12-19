@@ -2,7 +2,7 @@
 
 自然语言处理期末大作业。主任务基于 QEvasion 复现回答清晰度（response clarity）三分类：Clear Reply / Ambivalent / Clear Non-Reply；迁移任务为 QNLI（question + sentence → entailment / not_entailment）；扩展任务为数据效率（10% / 30% / 100%，5 个随机种子）；附加探索为置信度门控的非对称级联与双视图概率融合（采用训练集分组交叉验证选择超参数，测试集只评估一次）。
 
-模型部分以 TF-IDF + 逻辑回归与冻结 E5-small + 逻辑回归作为轻量基线，依据 QEvasion 原文与 CLaC（SemEval-2026 Task 6）的做法改用 RoBERTa-base 句对微调（5 折分组交叉验证、逆频率加权交叉熵），并把 RoBERTa、E5、TF-IDF 的类别概率加权融合为三视图概率融合；QNLI 迁移同样使用 RoBERTa 句对微调。
+模型部分以 TF-IDF + 逻辑回归与冻结 E5-small + 逻辑回归作为轻量基线，依据 QEvasion 原文与 CLaC（SemEval-2026 Task 6）的做法改用 RoBERTa-base 句对微调（5 折分组交叉验证、逆频率加权交叉熵），并把 RoBERTa、E5、TF-IDF 的类别概率加权融合为三视图概率融合；QNLI 迁移同样使用 RoBERTa 句对微调。第三轮进一步复现 Duluth 方案（Syed & Pedersen, 2026）：`microsoft/deberta-v3-base` + focal loss + 层级学习率衰减（LLRD）+ 2 个布尔特征，并尝试把 DeBERTa 加入融合（四视图，附加探索，最终未采用）。
 
 ## 目录结构
 
@@ -14,6 +14,9 @@
 ├── run_innovation.py          # 附加探索：置信度门控级联 + 双视图概率融合（OOF 选择，fig9–fig10）
 ├── run_finetune.py            # 改进模型：RoBERTa-base 句对微调（5 折分组交叉验证，fig11–fig13）
 ├── run_ensemble.py            # 三视图概率融合（OOF 网格搜索权重，fig14）
+├── run_duluth.py              # Duluth 方案：DeBERTa-v3-base + focal loss + LLRD + 2 个布尔特征（5 折，fig15–fig16）
+├── plot_duluth_compare.py     # 汇总对比图 fig17 / fig18（不重新训练）
+├── run_ensemble4.py           # 附加探索：四视图概率融合（加入 DeBERTa，OOF 1771 组，fig19）
 ├── analyze_roberta.py         # RoBERTa 的同源采访分组、错误互补与长度分桶分析
 ├── run_transfer_finetune.py   # QNLI 的 RoBERTa 句对微调与数据效率，并重绘 fig7 / fig8
 ├── replot_transfer_figs.py    # 仅根据已保存 JSON 重绘 fig7 / fig8（不重新训练）
@@ -21,7 +24,7 @@
 ├── app.py                     # 可视化检验平台（Streamlit）：指标复核、样本浏览、实时判定、图表
 ├── requirements.txt
 ├── outputs/                   # 指标、预测文件（含概率）、日志、模型缓存
-└── figures/                   # 报告图表 fig1–fig14
+└── figures/                   # 报告图表 fig1–fig19
 ```
 
 ## 环境与复现
@@ -33,6 +36,9 @@ pip install -r requirements.txt
 python run_experiment.py          # 主实验基线（QEvasion）
 python run_finetune.py            # RoBERTa 5 折句对微调（GPU，约 35 分钟）
 python run_ensemble.py            # 三视图概率融合（约 1 分钟）
+python run_duluth.py              # DeBERTa-v3-base（Duluth 方案）5 折微调（GPU，约 78 分钟）
+python plot_duluth_compare.py     # 对比图 fig17 / fig18（约 3 秒）
+python run_ensemble4.py           # 四视图融合附加探索（约 1 分钟）
 python analyze_roberta.py         # 分组与错误结构分析（约 10 秒）
 python run_transfer.py            # 迁移 + 数据效率（QNLI，TF-IDF / E5）
 python run_transfer_finetune.py   # QNLI 的 RoBERTa 微调与数据效率（GPU，约 9 分钟）
@@ -43,17 +49,17 @@ streamlit run app.py              # 可视化检验平台（浏览器打开 http
 
 实验环境：Windows 11、Python 3.14（Anaconda）、PyTorch 2.14（CUDA 13.2，RTX 5060 Laptop GPU 8 GB）、transformers 5.27、sentence-transformers 6.3、scikit-learn 1.9、datasets 5.2。随机种子固定为 42；数据效率与交叉验证使用 42–46。
 
-实现注意：transformers 5.x 默认加载自定义 kernels 时需要联网，脚本统一使用 `use_kernels=False`；本机 PyTorch 上非 fused 的 `AdamW` 在 bf16 训练中会出现 NaN，微调脚本使用 `AdamW(fused=True)`。若 Hugging Face 无法直连，可设置 `HF_ENDPOINT=https://hf-mirror.com` 并预先缓存 `ailsntua/QEvasion`、`nyu-mll/glue`、`roberta-base`、`intfloat/e5-small-v2`。
+实现注意：transformers 5.x 默认加载自定义 kernels 时需要联网，脚本统一使用 `use_kernels=False`；本机 PyTorch 上非 fused 的 `AdamW` 在 bf16 训练中会出现 NaN，微调脚本使用 `AdamW(fused=True)`。`microsoft/deberta-v3-base` 的本地缓存检查点为 fp16，直接加载会在 AdamW 更新时溢出为 NaN，`run_duluth.py` 显式以 `dtype=torch.float32` 加载并在 bf16 autocast 下训练，同时指定 `attn_implementation="eager"`（transformers 5.x 下 DeBERTa-v3 不支持 sdpa），并需要安装 `sentencepiece`。若 Hugging Face 无法直连，可设置 `HF_ENDPOINT=https://hf-mirror.com` 并预先缓存 `ailsntua/QEvasion`、`nyu-mll/glue`、`roberta-base`、`microsoft/deberta-v3-base`、`intfloat/e5-small-v2`。
 
 ## 可视化检验平台（app.py）
 
 `app.py` 用 Streamlit 把 `outputs/` 里的预测文件、指标 JSON 与 `figures/` 图表组织成可交互页面，用于独立检验报告中的每个数字：
 
-- **总览**：主任务（三视图融合 0.6468、RoBERTa 0.5984）、迁移（QNLI RoBERTa 0.8835）与数据效率的核心指标。
-- **指标复核**：选择模型后从 `predictions_*.csv` 重算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`ensemble_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；可现场重训 TF-IDF 三个配置与 E5 编码并对比（实测差异均为 0.0000）；另有 RoBERTa 袋外（OOF）复核，以及同源采访分组、错误互补与长度分桶的复核。
-- **样本浏览**：按真实/预测标签、置信度、关键词筛选 308 条测试样本与 3448 条 RoBERTa 袋外样本，查看全文与三类概率。
-- **实时判定**：输入英文问题与回答，查看基分类器、验证器、双视图融合与级联的概率和判定；载入测试集样本时显示真实标签（gold）、RoBERTa 缓存概率与三视图融合，并标注各模型预测是否与 gold 一致。
-- **图表查看 / 迁移与数据效率 / 使用说明**。
+- **总览**：主任务（三视图融合 0.6468、RoBERTa 0.5984、DeBERTa（Duluth）0.5841、四视图 0.6368）、迁移（QNLI RoBERTa 0.8835）与数据效率的核心指标。
+- **指标复核**：选择模型后从 `predictions_*.csv` 重算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`ensemble_metrics.json`、`duluth_metrics.json`、`ensemble4_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；可现场重训 TF-IDF 三个配置与 E5 编码并对比（实测差异均为 0.0000）；另有 RoBERTa 与 DeBERTa 的袋外（OOF）复核，以及同源采访分组、错误互补与长度分桶的复核。
+- **样本浏览**：按真实/预测标签、置信度、关键词筛选 308 条测试样本（含 RoBERTa / DeBERTa 预测）与 3448 条 RoBERTa / DeBERTa 袋外样本，查看全文与三类概率。
+- **实时判定**：输入英文问题与回答，查看基分类器、验证器、双视图融合与级联的概率和判定；载入测试集样本时显示真实标签（gold）、RoBERTa、DeBERTa 与三视图融合的缓存概率，并标注各模型预测是否与 gold 一致。
+- **图表查看 / 迁移与数据效率 / 使用说明**：fig1–fig19（含 DeBERTa 曲线、混淆矩阵与对比图）与读图要点。
 
 启动：`streamlit run app.py`（需 streamlit、plotly，Anaconda 环境已装）。
 
@@ -63,7 +69,9 @@ streamlit run app.py              # 可视化检验平台（浏览器打开 http
 - 迁移任务：`nyu-mll/glue` 的 `qnli` 子集；官方 test 无公开标签，使用 validation 抽样 800 条作为评估集（种子 43），train 抽样 4000 条作为训练集（种子 42）。
 - Thomas et al. (2024), “I Never Said That”: A Dataset, Taxonomy and Baselines on Response Clarity Classification, Findings of EMNLP 2024.
 - Turk et al. (2026), CLaC at SemEval-2026 Task 6: Response Clarity Detection in Political Discourse, arXiv:2605.02170.
+- Syed & Pedersen (2026), Duluth at SemEval-2026 Task 6: DeBERTa with LLM-Augmented Data for Unmasking Political Question Evasions, arXiv:2604.20168.
 - Liu et al. (2019), RoBERTa: A Robustly Optimized BERT Pretraining Approach, arXiv:1907.11692.
+- He et al. (2023), DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing, ICLR 2023.
 
 ## 主要结果
 
@@ -77,9 +85,13 @@ streamlit run app.py              # 可视化检验平台（浏览器打开 http
 | TF-IDF（unigram+bigram，balanced） | 0.5325 | 0.4486 | [0.374, 0.517] |
 | 冻结 E5-small + LR | 0.5519 | 0.4537 | [0.386, 0.522] |
 | RoBERTa-base 句对微调（5 折集成） | 0.6688 | 0.5984 | [0.529, 0.663] |
+| DeBERTa-v3-base（Duluth 方案，5 折集成） | 0.6201 | 0.5841 | [0.512, 0.650] |
 | 三视图概率融合（0.30/0.20/0.50） | 0.7240 | 0.6468 | [0.570, 0.716] |
+| 四视图概率融合（附加探索，未采用） | 0.6851 | 0.6368 | [0.565, 0.700] |
 
-RoBERTa 五折袋外（训练集 3448 条）：Accuracy 0.6508、Macro-F1 0.6090（95% CI [0.590, 0.628]）；单折测试 Macro-F1 均值 0.5685 ± 0.0089。三视图融合权重由 OOF 231 组网格搜索选出，OOF Macro-F1 0.6217（单模型 OOF：RoBERTa 0.6090、E5 0.4598、TF-IDF 0.4979）。融合较 RoBERTa 单模型测试集提升 4.84 个百分点，配对 bootstrap 95% CI [-0.26, +9.77]，包含 0。
+RoBERTa 五折袋外（训练集 3448 条）：Accuracy 0.6508、Macro-F1 0.6090（95% CI [0.590, 0.628]）；单折测试 Macro-F1 均值 0.5685 ± 0.0089。DeBERTa（Duluth）五折袋外：Accuracy 0.6314、Macro-F1 0.6127（95% CI [0.594, 0.631]）；单折测试 Accuracy 0.6084 ± 0.0467、Macro-F1 0.5627 ± 0.0251；测试集相对 RoBERTa 的 Δ=-0.0143，配对 bootstrap 95% CI [-0.063, +0.035]，无显著差异，袋外反而高 +0.0037。三视图融合权重由 OOF 231 组网格搜索选出，OOF Macro-F1 0.6217（单模型 OOF：RoBERTa 0.6090、DeBERTa 0.6127、E5 0.4598、TF-IDF 0.4979）。融合较 RoBERTa 单模型测试集提升 4.84 个百分点，配对 bootstrap 95% CI [-0.26, +9.77]，包含 0。
+
+四视图融合（RoBERTa + DeBERTa + E5 + TF-IDF）在 OOF 上以 1771 组网格搜索得到权重 0.10/0.50/0.10/0.30，OOF Macro-F1 0.6404 高于三视图的 0.6217，但测试集 Accuracy 0.6851、Macro-F1 0.6368，比三视图低 1.00 个百分点（配对 bootstrap 95% CI [-0.060, +0.043]），袋外增益未在测试集复现，因此最终模型仍保留三视图融合。
 
 迁移任务（QNLI 验证集 800 条）：
 
@@ -112,15 +124,19 @@ RoBERTa 全量单次运行（种子 42）为 Accuracy 0.8838、Macro-F1 0.8835�
 
 结论：在轻量模型上，AsymVerify 的硬规则级联未带来显著增益；概率融合仅有微弱且不显著的改善。加入 RoBERTa 之后，三视图概率融合的测试集 Macro-F1 达到 0.6468，但置信区间仍包含 0；级联的可迁移性取决于验证器是否强于基分类器以及置信度是否可靠。
 
+关于 Duluth 方案：本机没有 LLM 接口，未复现论文的 Gemini/Claude 数据增强；其余组件按原文实现（focal loss γ=2.0 与逆频率 α_t、LLRD α=0.9、2 个布尔话语特征、有效批 32、6 轮上限、patience 3）。五折均未在 6 轮上限前触发早停，最佳轮数为第 5 或第 6 轮。测试集 0.5841（Accuracy 0.6201）比论文无增强版本的 0.64 低约 5.6 个百分点，主要来自协议差异：本文按采访 url 分组的 5 折交叉验证并按留出折选轮，同一协议下 RoBERTa 也只有 0.5984，而 CLaC 报告 RoBERTa-base 单次划分开发集为 0.638；该数字不能与论文结果直接相减比较。
+
 ## 输出文件
 
 - `outputs/metrics.json`：主实验基线指标、混淆矩阵、同源采访分组结果。
 - `outputs/finetune_metrics.json`：RoBERTa 五折微调的配置、各折记录、OOF 与测试集指标、逐折测试与验证曲线。
 - `outputs/ensemble_metrics.json`：三视图融合权重、OOF 与测试集结果、两两融合对比。
+- `outputs/duluth_metrics.json`：DeBERTa-v3-base（Duluth 方案）五折配置、逐折记录、OOF 与测试集指标、逐折测试、类别级指标与特征占比。
+- `outputs/ensemble4_metrics.json`：四视图融合的 OOF 网格最优权重、OOF 与测试集对比、配对 bootstrap 结果（附加探索）。
 - `outputs/roberta_analysis.json`、`outputs/roberta_errors.txt`：分组、错误互补、长度分桶与误判样本清单。
 - `outputs/transfer_metrics.json`：迁移与数据效率（TF-IDF / E5）的均值、标准差、逐次运行结果。
 - `outputs/transfer_finetune_metrics.json`：QNLI 的 RoBERTa 微调与数据效率（5 种子）结果。
 - `outputs/innovation_metrics.json`：袋外选择网格、测试结果、规则对照（附加探索）。
-- `outputs/predictions_*.csv`：每个样本的 `gold`、`prediction`、`confidence` 与各类别概率（含 `predictions_roberta.csv`、`predictions_roberta_oof.csv`、`predictions_fusion3.csv`、`predictions_transfer_roberta.csv`）。
-- `outputs/run_log.txt`、`finetune_log.txt`、`ensemble_log.txt`、`transfer_log.txt`、`transfer_finetune_log.txt`、`innovation_log.txt`：完整运行日志。
-- `figures/fig1`–`fig14`：报告图表。
+- `outputs/predictions_*.csv`：每个样本的 `gold`、`prediction`、`confidence` 与各类别概率（含 `predictions_roberta.csv`、`predictions_roberta_oof.csv`、`predictions_deberta.csv`、`predictions_deberta_oof.csv`、`predictions_fusion3.csv`、`predictions_fusion4.csv`、`predictions_transfer_roberta.csv`）。
+- `outputs/run_log.txt`、`finetune_log.txt`、`ensemble_log.txt`、`duluth_log.txt`、`ensemble4_log.txt`、`transfer_log.txt`、`transfer_finetune_log.txt`、`innovation_log.txt`：完整运行日志。
+- `figures/fig1`–`fig19`：报告图表（fig15–fig16 为 DeBERTa 验证曲线与混淆矩阵，fig17–fig18 为模型对比与类别级 F1，fig19 为四视图融合对比）。

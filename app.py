@@ -3,7 +3,7 @@
 
 用途：不依赖报告文字，直接从 outputs/ 的预测文件与模型缓存复核论文中的每个数字，
 并支持浏览误判样本、输入新问答实时查看 E5、TF-IDF、双视图融合与级联的判定；
-载入测试集样本时额外显示 RoBERTa 五折模型与三视图融合的缓存结果。
+载入测试集样本时额外显示 RoBERTa、DeBERTa（Duluth 方案）五折模型与三视图融合的缓存结果。
 
 运行（在实验代码目录下）：
     streamlit run app.py
@@ -183,21 +183,27 @@ def page_overview():
     fm = read_json("finetune_metrics.json")
     em = read_json("ensemble_metrics.json")
     tf = read_json("transfer_finetune_metrics.json")
+    dm = read_json("duluth_metrics.json")
 
     rb10 = tf["data_efficiency"]["10%"]["roberta"]["macro_f1_mean"]
     rb100 = tf["data_efficiency"]["100%"]["roberta"]["macro_f1_mean"]
+    rb_f1, d_f1 = fm["test"]["macro_f1"], dm["test"]["macro_f1"]
+    best_single, best_name = ((fm["test"], "RoBERTa 微调") if rb_f1 >= d_f1
+                              else (dm["test"], "DeBERTa 微调"))
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("主任务最佳 Macro-F1（三视图融合）", fmt(em["test"]["fusion"]["macro_f1"]),
-              help="QEvasion 测试集 308 条；RoBERTa 0.5984，冻结 E5 0.4537，TF-IDF 0.4486")
-    c2.metric("单模型最佳 Macro-F1（RoBERTa 微调）", fmt(fm["test"]["macro_f1"]),
-              help="RoBERTa-base 句对微调 5 折集成，Accuracy 0.6688；OOF Macro-F1 0.6090")
+              help=f"QEvasion 测试集 308 条；RoBERTa {rb_f1:.4f}，DeBERTa（Duluth 方案）{d_f1:.4f}，冻结 E5 0.4537，TF-IDF 0.4486")
+    c2.metric(f"单模型最佳 Macro-F1（{best_name}）", fmt(best_single["macro_f1"]),
+              help=f"RoBERTa-base 句对微调 5 折集成 Accuracy {fm['test']['accuracy']:.4f}、OOF Macro-F1 {fm['oof']['macro_f1']:.4f}；"
+                   f"DeBERTa-v3-base 句对微调（Duluth 方案）Accuracy {dm['test']['accuracy']:.4f}、OOF Macro-F1 {dm['oof']['macro_f1']:.4f}")
     c3.metric("迁移任务 Macro-F1（QNLI RoBERTa）", fmt(tf["full"]["metrics"]["macro_f1"]),
               help="QNLI 验证集 800 条；冻结 E5 0.6469，TF-IDF 0.5728")
     c4.metric("数据效率：RoBERTa 10% 相对完整训练", f"{rb10 / rb100:.1%}",
               help="0.7505 / 0.8782；TF-IDF 为 93.8%，E5 为 86.6%")
 
     st.markdown("### 主任务结果（QEvasion 测试集 308 条）")
+    e4 = read_json("ensemble4_metrics.json")
     rows = []
     for v, name, note in [
         (m["majority"], "多数类基线（全判 Ambivalent）", "Accuracy 高但少数类 F1 为 0"),
@@ -205,8 +211,12 @@ def page_overview():
         (m["tfidf_uni_balanced"], "TF-IDF（unigram，balanced）", "少数类召回提升"),
         (m["tfidf_bigram_balanced"], "TF-IDF（unigram+bigram，balanced）", "最佳 TF-IDF"),
         (m["e5"], "冻结 E5-small + LR", "句向量压缩与截断，少数类召回受限"),
-        (fm["test"], "RoBERTa-base 句对微调（5 折集成）", "最佳单模型，OOF Macro-F1 0.6090"),
+        (fm["test"], "RoBERTa-base 句对微调（5 折集成）", f"OOF Macro-F1 {fm['oof']['macro_f1']:.4f}"),
+        (dm["test"], "DeBERTa-v3-base 句对微调（Duluth 方案，5 折集成）",
+         f"focal loss + LLRD + 布尔特征，OOF Macro-F1 {dm['oof']['macro_f1']:.4f}"),
         (em["test"]["fusion"], "三视图概率融合（0.30/0.20/0.50）", "最佳总体，较 RoBERTa +4.84 pt"),
+        (e4["test"]["fusion4"], "四视图概率融合（加入 DeBERTa，附加探索）",
+         f"OOF {e4['oof']['fusion4']['macro_f1']:.4f} 高于三视图，但测试集较三视图 {e4['test']['delta_vs_fusion3']:+.4f}，未采用"),
     ]:
         rows.append({
             "模型": name, "Accuracy": fmt(v["accuracy"]),
@@ -219,10 +229,10 @@ def page_overview():
 
     st.markdown("### 本平台能检验什么")
     st.markdown(
-        "- **指标复核**：从 `predictions_*.csv` 重新计算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`ensemble_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；还可现场重训 TF-IDF 三个配置与 E5 编码，独立复现报告数字。\n"
-        "- **样本浏览**：按真实标签、预测标签、置信度、关键词筛选 308 条测试样本与 3448 条 RoBERTa 袋外样本，查看全文与三类概率。\n"
-        "- **实时判定**：输入任意英文问题与回答，查看基分类器（E5）、验证器（TF-IDF）、双视图融合与级联的概率和判定；载入测试集样本时同时显示 RoBERTa 缓存概率与三视图融合。\n"
-        "- **图表与迁移**：查看 fig1–fig14、QNLI 迁移（含 RoBERTa 0.8835）与数据效率（含 RoBERTa 列），并从迁移预测文件复核。")
+        "- **指标复核**：从 `predictions_*.csv` 重新计算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`duluth_metrics.json`、`ensemble_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；还可现场重训 TF-IDF 三个配置与 E5 编码，独立复现报告数字。\n"
+        "- **样本浏览**：按真实标签、预测标签、置信度、关键词筛选 308 条测试样本与 3448 条袋外样本（RoBERTa 与 DeBERTa），查看全文与三类概率。\n"
+        "- **实时判定**：输入任意英文问题与回答，查看基分类器（E5）、验证器（TF-IDF）、双视图融合与级联的概率和判定；载入测试集样本时同时显示 RoBERTa、DeBERTa（Duluth 方案）缓存概率与三视图融合。\n"
+        "- **图表与迁移**：查看 fig1–fig19（含 DeBERTa 的验证曲线、混淆矩阵、模型对比与四视图融合）、QNLI 迁移（含 RoBERTa 0.8835）与数据效率（含 RoBERTa 列），并从迁移预测文件复核。")
 
     st.info("若只想快速验证报告可信度：进入“指标复核”，点“重训 TF-IDF 并对比”，约 15 秒即可看到重训结果与报告值的差异。")
 
@@ -234,6 +244,7 @@ def page_verify():
 
     m = read_json("metrics.json")
     fm = read_json("finetune_metrics.json")
+    dm = read_json("duluth_metrics.json")
     em = read_json("ensemble_metrics.json")
     inn = read_json("innovation_metrics.json")
     w3 = em["weights"]
@@ -248,10 +259,16 @@ def page_verify():
                                    note="基分类器，query/passage 前缀，512 子词"),
         "RoBERTa-base 句对微调（5 折集成）": dict(csv="predictions_roberta.csv", reported=fm["test"],
                                                  mode="csv",
-                                                 note="测试集概率为 5 折最佳模型概率平均，OOF Macro-F1 0.6090"),
+                                                 note=f"测试集概率为 5 折最佳模型概率平均，OOF Macro-F1 {fm['oof']['macro_f1']:.4f}"),
+        "DeBERTa-v3-base 句对微调（Duluth 方案，5 折集成）": dict(csv="predictions_deberta.csv",
+                                                              reported=dm["test"], mode="csv",
+                                                              note=f"focal loss（γ=2）、LLRD（α=0.9）与 2 个布尔特征；5 折最佳模型概率平均，OOF Macro-F1 {dm['oof']['macro_f1']:.4f}"),
         "三视图概率融合（0.30/0.20/0.50）": dict(csv="predictions_fusion3.csv",
                                                 reported=em["test"]["fusion"], mode="csv",
                                                 note=f"RoBERTa {w3['roberta']:.2f} + E5 {w3['e5']:.2f} + TF-IDF {w3['tfidf']:.2f}，权重由训练集 5 折 OOF 网格搜索选出"),
+        "四视图概率融合（加入 DeBERTa，附加探索）": dict(csv="predictions_fusion4.csv",
+                                                   reported=read_json("ensemble4_metrics.json")["test"]["fusion4"], mode="csv",
+                                                   note="RoBERTa + DeBERTa + E5 + TF-IDF，1771 组权重由 OOF 网格搜索选出；OOF 高于三视图但测试集低于三视图，未采用"),
         "双视图概率融合（w=0.25，附加探索）": dict(csv="predictions_fusion.csv",
                                                  reported=inn["test"]["fusion"], mode="csv",
                                                  note="E5 概率 0.25 + TF-IDF 概率 0.75，早期探索"),
@@ -395,6 +412,26 @@ def page_verify():
             st.dataframe(cmp_oof, width="stretch", hide_index=True)
             st.caption(txt)
 
+    with st.expander("DeBERTa-v3-base 5 折袋外预测（Duluth 方案，训练集 3448 条）", expanded=False):
+        if st.button("复核 DeBERTa OOF 指标（约 1 秒）", key="btn_oof_d"):
+            oof = read_csv("predictions_deberta_oof.csv")
+            yt = oof["gold"].map(LABEL2ID).to_numpy()
+            yp = oof["prediction"].map(LABEL2ID).to_numpy()
+            ro = evaluate(yt, yp, n_boot=1000)
+            cmp_oof = compare_table(dm["oof"], ro,
+                                    ["accuracy", "macro_precision", "macro_recall", "macro_f1"],
+                                    ["Accuracy", "Macro-Precision", "Macro-Recall", "Macro-F1"])
+            cm_ok = np.array_equal(np.asarray(dm["oof"]["confusion_matrix"]),
+                                   np.asarray(ro["confusion_matrix"]))
+            txt = (f"Macro-F1 95% CI：报告 [{dm['oof']['macro_f1_ci95'][0]:.4f}, {dm['oof']['macro_f1_ci95'][1]:.4f}]；"
+                   f"复核 [{ro['macro_f1_ci95'][0]:.4f}, {ro['macro_f1_ci95'][1]:.4f}]；"
+                   f"混淆矩阵{'逐元素一致' if cm_ok else '不一致'}。")
+            st.session_state["oof_check_d"] = (cmp_oof, txt)
+        if "oof_check_d" in st.session_state:
+            cmp_oof, txt = st.session_state["oof_check_d"]
+            st.dataframe(cmp_oof, width="stretch", hide_index=True)
+            st.caption(txt)
+
     with st.expander("同源采访分组、错误互补与长度分桶（roberta_analysis.json）", expanded=False):
         try:
             tr, te = qevasion_frames()
@@ -512,10 +549,11 @@ def browse_view(df, key):
 def page_samples():
     st.title("样本浏览")
     tab1, tab2, tab3 = st.tabs(["主任务 QEvasion（测试集 308 条）", "迁移任务 QNLI（验证集 800 条）",
-                                "RoBERTa 袋外 OOF（训练集 3448 条）"])
+                                "袋外 OOF（训练集 3448 条）"])
 
     with tab1:
         model_map = {
+            "DeBERTa 句对微调（Duluth 方案，5 折集成）": "predictions_deberta.csv",
             "RoBERTa 句对微调（5 折集成）": "predictions_roberta.csv",
             "三视图概率融合（0.30/0.20/0.50）": "predictions_fusion3.csv",
             "冻结 E5-small + LR": "predictions_e5.csv",
@@ -547,12 +585,20 @@ def page_samples():
         st.caption("QNLI 预测文件只保存 id、gold、prediction、confidence 与两类概率；文本可通过 run_transfer.py 中的抽样方式（种子 42 抽 4000 条训练、种子 43 抽 800 条验证）从 nyu-mll/glue 的 qnli 子集还原。")
 
     with tab3:
-        oof = read_csv("predictions_roberta_oof.csv").copy()
+        oof_map = {
+            "DeBERTa 句对微调（Duluth 方案，5 折集成）": ("predictions_deberta_oof.csv",
+                                                      read_json("duluth_metrics.json")["oof"]["macro_f1"]),
+            "RoBERTa 句对微调（5 折集成）": ("predictions_roberta_oof.csv",
+                                            read_json("finetune_metrics.json")["oof"]["macro_f1"]),
+        }
+        oname = st.selectbox("选择袋外模型", list(oof_map.keys()), key="oof_model")
+        ocsv, of1 = oof_map[oname]
+        oof = read_csv(ocsv).copy()
         tf_tr = split_frame("train")
         oof, ok = merge_with_frame(oof, tf_tr)
         if not ok:
             st.warning("未能从离线缓存读取训练集全文，问题与回答显示为空。")
-        st.caption("袋外（out-of-fold）预测：5 折中每条样本均由未见过它的那一折模型判定，共 3448 条；与 finetune_metrics.json 的 oof 对应（Macro-F1 0.6090）。")
+        st.caption(f"袋外（out-of-fold）预测：5 折中每条样本均由未见过它的那一折模型判定，共 {len(oof)} 条；与指标 JSON 的 oof 对应（Macro-F1 {of1:.4f}）。")
         browse_view(oof, "oof")
 
 
@@ -560,7 +606,7 @@ def page_samples():
 def page_predict():
     st.title("实时判定")
     st.write("输入英文问题与回答，查看基分类器（冻结 E5-small + LR）、验证器（TF-IDF + LR）、双视图融合与级联的判定；"
-             "从测试集载入样本时，还会显示 RoBERTa 五折模型与三视图融合的缓存结果。模型读取 outputs/ 的缓存，不重新训练。")
+             "从测试集载入样本时，还会显示 RoBERTa、DeBERTa（Duluth 方案）五折模型与三视图融合的缓存结果。模型读取 outputs/ 的缓存，不重新训练。")
 
     tf = test_frame()
     options = ["手动输入"]
@@ -604,8 +650,8 @@ def page_predict():
                 ver_pred = np.array([int(np.argmax(pv))])
                 casc, n_low = cascade_predict(rule, tau, base_pred, pb.reshape(1, -1), ver_pred)
 
-                # 测试集样本：读取 RoBERTa 五折缓存的概率，计算三视图融合
-                rob, rob_label, pf3, fuse3_label, w3 = None, None, None, None, None
+                # 测试集样本：读取 RoBERTa、DeBERTa 五折缓存的概率，计算三视图融合
+                rob, rob_label, deb, deb_label, pf3, fuse3_label, w3 = None, None, None, None, None, None, None
                 sample_idx = st.session_state.get("_loaded_sample")
                 if sample_idx is not None:
                     rdf = read_csv("predictions_roberta.csv")
@@ -616,13 +662,18 @@ def page_predict():
                         w3 = read_json("ensemble_metrics.json")["weights"]
                         pf3 = w3["roberta"] * rob + w3["e5"] * pb + w3["tfidf"] * pv
                         fuse3_label = ID2LABEL[int(np.argmax(pf3))]
+                    ddf = read_csv("predictions_deberta.csv")
+                    drow = ddf[ddf["id"] == sample_idx]
+                    if len(drow):
+                        deb = np.array([float(drow.iloc[0][f"prob_{l}"]) for l in LABELS])
+                        deb_label = str(drow.iloc[0]["prediction"])
 
                 st.session_state["pred_result"] = dict(
                     pb=pb, pv=pv, pf=pf, base=ID2LABEL[int(base_pred[0])],
                     ver=ID2LABEL[int(ver_pred[0])], fuse=ID2LABEL[int(np.argmax(pf))],
                     casc=ID2LABEL[int(casc[0])], rule=rule, tau=tau, n_low=int(n_low), w=w,
-                    rob=rob, rob_label=rob_label, pf3=pf3, fuse3=fuse3_label, w3=w3,
-                    idx=sample_idx, gold=gold)
+                    rob=rob, rob_label=rob_label, deb=deb, deb_label=deb_label,
+                    pf3=pf3, fuse3=fuse3_label, w3=w3, idx=sample_idx, gold=gold)
             except Exception as e:
                 st.error(f"模型加载或推理失败：{e}")
 
@@ -653,29 +704,46 @@ def page_predict():
                     f"级联判定为 **{r['casc']}**{casc_mark}。")
         st.caption("级联规则与阈值来自训练集 5 折分组交叉验证（按采访 url 分组），测试集只评估一次；规则为 trust_verifier 时，低置信样本直接采用验证器判定。")
 
-        if r.get("rob") is not None:
-            st.markdown("#### RoBERTa 句对微调与三视图融合（测试集缓存概率）")
-            d1, d2 = st.columns(2)
+        if r.get("rob") is not None or r.get("deb") is not None:
+            st.markdown("#### 句对微调模型与三视图融合（测试集缓存概率）")
+            d1, d2, d3 = st.columns(3)
             with d1:
                 st.markdown(f"**RoBERTa-base 句对微调（5 折集成）**　样本 #{int(r['idx'])}")
-                st.metric("预测", r["rob_label"], help="概率取自 predictions_roberta.csv（5 折最佳模型概率平均）")
-                if g:
-                    st.caption("✓ 与 gold 一致" if r["rob_label"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
-                st.plotly_chart(prob_bars([float(x) for x in r["rob"]], LABELS, "RoBERTa 三类概率"),
-                                width="stretch")
+                if r.get("rob") is not None:
+                    st.metric("预测", r["rob_label"], help="概率取自 predictions_roberta.csv（5 折最佳模型概率平均）")
+                    if g:
+                        st.caption("✓ 与 gold 一致" if r["rob_label"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
+                    st.plotly_chart(prob_bars([float(x) for x in r["rob"]], LABELS, "RoBERTa 三类概率"),
+                                    width="stretch")
+                else:
+                    st.caption("该样本无 RoBERTa 缓存概率。")
             with d2:
+                st.markdown("**DeBERTa-v3-base 句对微调（Duluth 方案）**")
+                if r.get("deb") is not None:
+                    st.metric("预测", r["deb_label"], help="概率取自 predictions_deberta.csv（5 折最佳模型概率平均；focal loss + LLRD + 布尔特征）")
+                    if g:
+                        st.caption("✓ 与 gold 一致" if r["deb_label"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
+                    st.plotly_chart(prob_bars([float(x) for x in r["deb"]], LABELS, "DeBERTa 三类概率"),
+                                    width="stretch")
+                else:
+                    st.caption("该样本无 DeBERTa 缓存概率。")
+            with d3:
                 st.markdown("**三视图概率融合（0.30/0.20/0.50）**")
-                st.metric("预测", r["fuse3"], help="0.30 × RoBERTa + 0.20 × E5 + 0.50 × TF-IDF")
-                if g:
-                    st.caption("✓ 与 gold 一致" if r["fuse3"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
-                st.plotly_chart(prob_bars([float(x) for x in r["pf3"]], LABELS, "三视图融合三类概率"),
-                                width="stretch")
-            st.caption(f"三视图融合 = {r['w3']['roberta']:.2f} × RoBERTa + {r['w3']['e5']:.2f} × E5 + "
-                       f"{r['w3']['tfidf']:.2f} × TF-IDF；权重由训练集 5 折 OOF 网格搜索确定，测试集只评估一次。"
-                       "RoBERTa 概率来自测试集预测文件（5 折概率平均），仅对 308 条测试样本提供。")
+                if r.get("pf3") is not None:
+                    st.metric("预测", r["fuse3"], help="0.30 × RoBERTa + 0.20 × E5 + 0.50 × TF-IDF")
+                    if g:
+                        st.caption("✓ 与 gold 一致" if r["fuse3"] == g else f"✗ 与 gold 不一致（gold 为 {g}）")
+                    st.plotly_chart(prob_bars([float(x) for x in r["pf3"]], LABELS, "三视图融合三类概率"),
+                                    width="stretch")
+                else:
+                    st.caption("该样本无三视图融合缓存概率。")
+            if r.get("w3") is not None:
+                st.caption(f"三视图融合 = {r['w3']['roberta']:.2f} × RoBERTa + {r['w3']['e5']:.2f} × E5 + "
+                           f"{r['w3']['tfidf']:.2f} × TF-IDF；权重由训练集 5 折 OOF 网格搜索确定，测试集只评估一次。"
+                           "RoBERTa 与 DeBERTa 概率来自测试集预测文件（5 折概率平均），仅对 308 条测试样本提供。")
         else:
-            st.caption("RoBERTa 五折检查点未随代码缓存（约 2.5 GB），手动输入只计算 E5、TF-IDF、双视图融合与级联；"
-                       "RoBERTa 与三视图融合的判定可在“样本浏览”或上方“从测试集载入一条样本”中查看。")
+            st.caption("句对微调检查点未随代码缓存（RoBERTa 约 2.5 GB、DeBERTa 约 0.7 GB），手动输入只计算 E5、TF-IDF、双视图融合与级联；"
+                       "RoBERTa、DeBERTa 与三视图融合的判定可在“样本浏览”或上方“从测试集载入一条样本”中查看。")
 
 
 # ===================== 页面：图表查看 =====================
@@ -711,16 +779,68 @@ FIG_INFO = [
 ]
 
 
+def _duluth_fig_info():
+    """图 15 至图 18 的说明由 duluth_metrics.json 动态生成，避免写死数字。"""
+    try:
+        dm = read_json("duluth_metrics.json")
+        fm = read_json("finetune_metrics.json")
+        em = read_json("ensemble_metrics.json")
+        m = read_json("metrics.json")
+    except Exception:
+        return []
+    folds = dm["folds"]
+    best_eps = "、".join(str(f["best_epoch"]) for f in folds)
+    first = np.mean([f["epochs"][0]["dev_macro_f1"] for f in folds])
+    bests = np.mean([f["best_dev_macro_f1"] for f in folds])
+    t = dm["test"]
+    pc = t["per_class"]
+    cm = np.asarray(t["confusion_matrix"])
+    err = int(cm.sum() - np.trace(cm))
+    cr_amb = int(cm[0, 1] + cm[1, 0])
+    pf = dm["per_fold_test_summary"]
+    return [
+        ("fig15_deberta_dev_curve.png", "图 15  DeBERTa-v3-base 五折微调：各折留出折 Macro-F1 随轮数变化",
+         f"各折按留出折 Macro-F1 选最佳轮次（{'、'.join(str(f['best_epoch']) for f in folds)}）；第 1 轮平均 {first:.4f}，最佳轮平均 {bests:.4f}；单折测试 Macro-F1 为 {pf['macro_f1_mean']:.4f}±{pf['macro_f1_std']:.4f}，五折概率平均为 {t['macro_f1']:.4f}。"),
+        ("fig16_deberta_confusion.png", "图 16  DeBERTa-v3-base 句对微调（5 折集成）混淆矩阵（测试集 308 条）",
+         f"三类召回率为 Clear Reply {pc['Clear Reply']['recall']:.4f}、Ambivalent {pc['Ambivalent']['recall']:.4f}、Clear Non-Reply {pc['Clear Non-Reply']['recall']:.4f}；"
+         f"共错 {err} 条，其中 Clear Reply 与 Ambivalent 互混 {cr_amb} 条（占错误 {cr_amb / max(1, err):.1%}）。"),
+        ("fig17_model_compare_all.png", "图 17  五个模型测试集 Macro-F1 对比（含 95% CI）",
+         f"TF-IDF {m['tfidf_bigram_balanced']['macro_f1']:.4f}、冻结 E5 {m['e5']['macro_f1']:.4f}、"
+         f"RoBERTa {fm['test']['macro_f1']:.4f}、DeBERTa（Duluth 方案）{t['macro_f1']:.4f}、"
+         f"三视图融合 {em['test']['fusion']['macro_f1']:.4f}；柱内数字为 Accuracy。"),
+        ("fig18_deberta_class_f1.png", "图 18  RoBERTa、DeBERTa（Duluth 方案）与三视图融合的类别 F1 对比",
+         f"Clear Reply：RoBERTa {fm['test']['per_class']['Clear Reply']['f1']:.4f}、DeBERTa {pc['Clear Reply']['f1']:.4f}、融合 {em['test']['fusion']['per_class']['Clear Reply']['f1']:.4f}；"
+         f"Ambivalent：{fm['test']['per_class']['Ambivalent']['f1']:.4f}、{pc['Ambivalent']['f1']:.4f}、{em['test']['fusion']['per_class']['Ambivalent']['f1']:.4f}；"
+         f"Clear Non-Reply：{fm['test']['per_class']['Clear Non-Reply']['f1']:.4f}、{pc['Clear Non-Reply']['f1']:.4f}、{em['test']['fusion']['per_class']['Clear Non-Reply']['f1']:.4f}。"),
+        ("fig19_fusion4_test.png", "图 19  加入 DeBERTa 的四视图融合与其余模型在测试集上的对比",
+         _e4_note()),
+    ]
+
+
+def _e4_note():
+    try:
+        e4 = read_json("ensemble4_metrics.json")
+        w = e4["weights"]
+        return (f"四视图权重 RoBERTa {w['roberta']:.2f}、DeBERTa {w['deberta']:.2f}、E5 {w['e5']:.2f}、TF-IDF {w['tfidf']:.2f}；"
+                f"OOF Macro-F1 {e4['oof']['fusion4']['macro_f1']:.4f}（三视图 {e4['oof']['fusion3']['macro_f1']:.4f}），"
+                f"测试集 Acc {e4['test']['fusion4']['accuracy']:.4f}、Macro-F1 {e4['test']['fusion4']['macro_f1']:.4f}，"
+                f"较三视图 {e4['test']['delta_vs_fusion3']:+.4f}（95% CI [{e4['test']['delta_vs_fusion3_ci95'][0]:+.4f}, {e4['test']['delta_vs_fusion3_ci95'][1]:+.4f}]）；"
+                "袋外增益未转化为测试集增益，未采用。")
+    except Exception:
+        return "四视图融合（RoBERTa+DeBERTa+E5+TF-IDF）的测试集对比。"
+
+
 def page_figures():
     st.title("图表查看")
-    names = [x[1] for x in FIG_INFO]
+    info = FIG_INFO + _duluth_fig_info()
+    names = [x[1] for x in info]
     sel = st.selectbox("选择图表", names)
-    fn, cap, note = next(x for x in FIG_INFO if x[1] == sel)
+    fn, cap, note = next(x for x in info if x[1] == sel)
     path = os.path.join(FIG_DIR, fn)
     if os.path.exists(path):
         st.image(path, caption=cap, width="stretch")
     else:
-        st.warning(f"未找到 {fn}，请先运行 run_experiment.py / run_transfer.py / run_innovation.py / run_finetune.py / run_ensemble.py 生成图表。")
+        st.warning(f"未找到 {fn}，请先运行 run_experiment.py / run_transfer.py / run_innovation.py / run_finetune.py / run_ensemble.py / run_duluth.py / plot_duluth_compare.py 生成图表。")
     st.markdown(f"**读图要点**：{note}")
     st.caption("图表由脚本直接生成，数据源与“指标复核”页一致；图片文件位于 figures/。")
 
@@ -809,15 +929,18 @@ def page_about():
         "1. 主任务：Macro-F1 为三类 F1 的等权平均；bootstrap 95% CI 使用 1000 次重采样、种子 42。\n"
         "2. 类别级指标：sklearn `precision_recall_fscore_support`，零除记 0。\n"
         "3. RoBERTa：训练集 5 折分组交叉验证（按采访 url 分组），每折按验证集 Macro-F1 选最佳轮次；OOF 为 3448 条袋外预测，测试集为 5 折最佳模型概率的平均。\n"
-        "4. 三视图融合：权重在训练集 OOF 概率上以 0.05 为步长做 231 组网格搜索，测试集只评估一次；95% CI 为与 RoBERTa 的配对 bootstrap。\n"
-        "5. 迁移任务：二分类 Macro-F1 为两类 F1 的平均；QNLI 使用 validation 抽样（种子 43，800 条），RoBERTa 为 3 轮句对微调。\n"
-        "6. 数据效率：10%/30%/100% 各 5 个随机种子（42–46），报告均值与标准差。\n"
-        "7. 级联与双视图融合（附加探索）：规则、阈值与权重均在训练集 5 折分组交叉验证上选择，测试集只评估一次。\n\n"
+        "4. DeBERTa（Duluth 方案）：microsoft/deberta-v3-base 句对微调，focal loss（γ=2）、LLRD（α=0.9）、2 个布尔特征（是否含肯定式疑问句、是否含多个问号）；训练协议与 RoBERTa 相同（5 折分组、早停、概率平均），OOF 为 3448 条袋外预测。\n"
+        "5. 三视图融合：权重在训练集 OOF 概率上以 0.05 为步长做 231 组网格搜索，测试集只评估一次；95% CI 为与 RoBERTa 的配对 bootstrap。四视图融合（加入 DeBERTa）按同一方式在 1771 组权重上选择，袋外 0.6404 但测试集 0.6368，低于三视图，作为附加探索保留。\n"
+        "6. 迁移任务：二分类 Macro-F1 为两类 F1 的平均；QNLI 使用 validation 抽样（种子 43，800 条），RoBERTa 为 3 轮句对微调。\n"
+        "7. 数据效率：10%/30%/100% 各 5 个随机种子（42–46），报告均值与标准差。\n"
+        "8. 级联与双视图融合（附加探索）：规则、阈值与权重均在训练集 5 折分组交叉验证上选择，测试集只评估一次。\n\n"
         "**数据文件对应**\n"
         "| 文件 | 内容 |\n|---|---|\n"
         "| metrics.json | 主任务五个基线模型指标、混淆矩阵、同源采访分组 |\n"
         "| finetune_metrics.json | RoBERTa 五折微调：配置、各折、OOF、测试集、逐折测试与验证曲线 |\n"
+        "| duluth_metrics.json | DeBERTa（Duluth 方案）五折微调：配置、各折、OOF、测试集、逐折测试与验证曲线 |\n"
         "| ensemble_metrics.json | 三视图融合权重、OOF 与测试集结果、两两融合对比 |\n"
+        "| ensemble4_metrics.json | 四视图融合（加入 DeBERTa）权重、OOF 与测试集结果、配对 bootstrap |\n"
         "| roberta_analysis.json | 同源采访分组、错误互补、长度分桶（analyze_roberta.py） |\n"
         "| transfer_metrics.json | 迁移四行结果与数据效率（TF-IDF / E5，5 种子） |\n"
         "| transfer_finetune_metrics.json | QNLI RoBERTa 微调、数据效率（5 种子）与训练曲线 |\n"
@@ -830,12 +953,15 @@ def page_about():
         "| run_innovation.py | 双视图融合与级联、fig9–fig10 |\n"
         "| run_finetune.py | RoBERTa 五折句对微调、fig11–fig13、predictions_roberta*.csv |\n"
         "| run_ensemble.py | 三视图融合、fig14、predictions_fusion3.csv |\n"
+        "| run_ensemble4.py | 四视图融合（加入 DeBERTa）、fig19、predictions_fusion4.csv |\n"
+        "| run_duluth.py | DeBERTa-v3-base 五折句对微调（Duluth 方案）、fig15–fig16、predictions_deberta*.csv |\n"
+        "| plot_duluth_compare.py | fig17（五模型对比）、fig18（类别 F1 对比） |\n"
         "| analyze_roberta.py | roberta_analysis.json、roberta_errors.txt |\n"
         "| run_transfer_finetune.py | QNLI RoBERTa 微调与数据效率、重绘 fig7 / fig8 |\n\n"
         "**已知限制**\n"
         "- unigram 两个 TF-IDF 配置未保存逐样本预测文件，只能通过“重训 TF-IDF”复核；\n"
         "- E5 编码依赖本机模型缓存（intfloat/e5-small-v2）与 GPU，首次加载约 10 秒；\n"
-        "- RoBERTa 五折检查点约 2.5 GB，未随代码缓存，实时判定仅对测试集样本显示其缓存概率；\n"
+        "- RoBERTa 五折检查点约 2.5 GB、DeBERTa 五折检查点约 0.7 GB，未随代码缓存，实时判定仅对测试集样本显示其缓存概率；\n"
         "- 实时判定中的级联与双视图融合使用 OOF 选中的规则与权重，结果仅作演示，不构成新的评估。")
     st.caption("如发现报告数字与本平台复核值不一致，请以 predictions_*.csv 的重算结果为准并核对实验日志。")
 

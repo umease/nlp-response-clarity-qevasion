@@ -17,4 +17,5 @@ protobuf>=4.0
 # 说明：
 # 1) transformers 5.x 默认加载自定义 kernels 时会联网，脚本统一设置 use_kernels=False；
 # 2) 本机 PyTorch 上非 fused 的 AdamW 在 bf16 训练中会出现 NaN，微调脚本使用 AdamW(fused=True)；
-# 3) 离线环境需预先缓存 ailsntua/QEvasion、nyu-mll/glue（qnli）、roberta-base、intfloat/e5-small-v2。
+# 3) 离线环境需预先缓存 ailsntua/QEvasion、nyu-mll/glue（qnli）、roberta-base、microsoft/deberta-v3-base、intfloat/e5-small-v2；
+# 4) DeBERTa-v3-base 使用 sentencepiece 分词，transformers 5.x 下需 attn_implementation="eager"，且需显式以 fp32 加载（缓存检查点为 fp16）。
