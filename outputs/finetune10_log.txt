@@ -1,0 +1,102 @@
+[16:41:30] == RoBERTa-base 句对微调（10 折分组交叉验证） ==
+[16:41:30] device=cuda (NVIDIA GeForce RTX 5060 Laptop GPU), torch=2.14.0+cu132, model=roberta-base
+[16:41:30] max_len=512, batch_size=8, lr=2e-05, epochs=6, warmup=0.1, weight_decay=0.01, folds=10
+[16:41:32] 分词完成：train=3448（平均 284 子词），test=308（平均 332 子词），耗时 0.5s
+[16:41:37] [fold 1/10] train=3110 dev=338 类别计数=[950, 1838, 322] 权重=[1.091, 0.564, 3.219] steps=2334
+[16:42:49]   [fold 1] epoch 1: loss=1.0762 dev Acc=0.5325 Macro-F1=0.4166 用时 69s
+[16:43:59]   [fold 1] epoch 2: loss=0.9042 dev Acc=0.4852 Macro-F1=0.4911 用时 67s
+[16:45:10]   [fold 1] epoch 3: loss=0.7404 dev Acc=0.5917 Macro-F1=0.5631 用时 68s
+[16:46:21]   [fold 1] epoch 4: loss=0.6233 dev Acc=0.5917 Macro-F1=0.5562 用时 67s
+[16:47:30]   [fold 1] epoch 5: loss=0.4836 dev Acc=0.6361 Macro-F1=0.5836 用时 66s
+[16:48:36]   [fold 1] epoch 6: loss=0.3623 dev Acc=0.6568 Macro-F1=0.6078 用时 62s
+[16:48:36] [fold 1] 选中 epoch 6（dev Macro-F1=0.6078），该折总耗时 423s
+[16:48:36] [fold 2/10] train=3108 dev=340 类别计数=[947, 1839, 322] 权重=[1.094, 0.563, 3.217] steps=2334
+[16:49:42]   [fold 2] epoch 1: loss=1.0911 dev Acc=0.2941 Macro-F1=0.2497 用时 62s
+[16:50:49]   [fold 2] epoch 2: loss=0.9319 dev Acc=0.5529 Macro-F1=0.5572 用时 63s
+[16:52:00]   [fold 2] epoch 3: loss=0.8021 dev Acc=0.5971 Macro-F1=0.5426 用时 68s
+[16:53:13]   [fold 2] epoch 4: loss=0.6834 dev Acc=0.6294 Macro-F1=0.5913 用时 69s
+[16:54:23]   [fold 2] epoch 5: loss=0.5380 dev Acc=0.6294 Macro-F1=0.5885 用时 67s
+[16:55:32]   [fold 2] epoch 6: loss=0.4439 dev Acc=0.6676 Macro-F1=0.6326 用时 65s
+[16:55:32] [fold 2] 选中 epoch 6（dev Macro-F1=0.6326），该折总耗时 416s
+[16:55:33] [fold 3/10] train=3086 dev=362 类别计数=[941, 1830, 315] 权重=[1.093, 0.562, 3.266] steps=2316
+[16:56:37]   [fold 3] epoch 1: loss=1.0835 dev Acc=0.4862 Macro-F1=0.4182 用时 61s
+[16:57:40]   [fold 3] epoch 2: loss=0.9187 dev Acc=0.6547 Macro-F1=0.6059 用时 60s
+[16:58:44]   [fold 3] epoch 3: loss=0.7816 dev Acc=0.6657 Macro-F1=0.6309 用时 60s
+[16:59:49]   [fold 3] epoch 4: loss=0.6221 dev Acc=0.6547 Macro-F1=0.6370 用时 62s
+[17:00:58]   [fold 3] epoch 5: loss=0.4838 dev Acc=0.6575 Macro-F1=0.6317 用时 65s
+[17:02:01]   [fold 3] epoch 6: loss=0.3744 dev Acc=0.6575 Macro-F1=0.6343 用时 60s
+[17:02:01] [fold 3] 选中 epoch 4（dev Macro-F1=0.6370），该折总耗时 389s
+[17:02:02] [fold 4/10] train=3100 dev=348 类别计数=[946, 1835, 319] 权重=[1.092, 0.563, 3.239] steps=2328
+[17:03:05]   [fold 4] epoch 1: loss=1.0571 dev Acc=0.6293 Macro-F1=0.5180 用时 60s
+[17:04:10]   [fold 4] epoch 2: loss=0.8400 dev Acc=0.6552 Macro-F1=0.6057 用时 61s
+[17:05:16]   [fold 4] epoch 3: loss=0.6910 dev Acc=0.5977 Macro-F1=0.5387 用时 63s
+[17:06:23]   [fold 4] epoch 4: loss=0.5329 dev Acc=0.6264 Macro-F1=0.5548 用时 64s
+[17:07:29]   [fold 4] epoch 5: loss=0.4042 dev Acc=0.6178 Macro-F1=0.5554 用时 63s
+[17:08:35]   [fold 4] epoch 6: loss=0.2943 dev Acc=0.6121 Macro-F1=0.5512 用时 63s
+[17:08:35] [fold 4] 选中 epoch 2（dev Macro-F1=0.6057），该折总耗时 394s
+[17:08:36] [fold 5/10] train=3107 dev=341 类别计数=[949, 1836, 322] 权重=[1.091, 0.564, 3.216] steps=2334
+[17:09:46]   [fold 5] epoch 1: loss=1.0598 dev Acc=0.6217 Macro-F1=0.4659 用时 66s
+[17:10:54]   [fold 5] epoch 2: loss=0.9240 dev Acc=0.6716 Macro-F1=0.5729 用时 65s
+[17:12:02]   [fold 5] epoch 3: loss=0.7447 dev Acc=0.6686 Macro-F1=0.6205 用时 65s
+[17:13:09]   [fold 5] epoch 4: loss=0.6281 dev Acc=0.6129 Macro-F1=0.6033 用时 63s
+[17:14:16]   [fold 5] epoch 5: loss=0.4967 dev Acc=0.6921 Macro-F1=0.6522 用时 64s
+[17:15:23]   [fold 5] epoch 6: loss=0.3959 dev Acc=0.6979 Macro-F1=0.6655 用时 63s
+[17:15:23] [fold 5] 选中 epoch 6（dev Macro-F1=0.6655），该折总耗时 407s
+[17:15:24] [fold 6/10] train=3101 dev=347 类别计数=[946, 1835, 320] 权重=[1.093, 0.563, 3.23] steps=2328
+[17:16:31]   [fold 6] epoch 1: loss=1.0500 dev Acc=0.3631 Macro-F1=0.3613 用时 63s
+[17:17:38]   [fold 6] epoch 2: loss=0.8519 dev Acc=0.6455 Macro-F1=0.6023 用时 64s
+[17:18:43]   [fold 6] epoch 3: loss=0.7019 dev Acc=0.6484 Macro-F1=0.6155 用时 62s
+[17:19:48]   [fold 6] epoch 4: loss=0.5639 dev Acc=0.6715 Macro-F1=0.6402 用时 62s
+[17:20:53]   [fold 6] epoch 5: loss=0.4303 dev Acc=0.6599 Macro-F1=0.6341 用时 62s
+[17:21:58]   [fold 6] epoch 6: loss=0.3311 dev Acc=0.6974 Macro-F1=0.6777 用时 62s
+[17:21:58] [fold 6] 选中 epoch 6（dev Macro-F1=0.6777），该折总耗时 395s
+[17:21:59] [fold 7/10] train=3104 dev=344 类别计数=[947, 1837, 320] 权重=[1.093, 0.563, 3.233] steps=2328
+[17:23:05]   [fold 7] epoch 1: loss=1.0239 dev Acc=0.6017 Macro-F1=0.5395 用时 63s
+[17:24:10]   [fold 7] epoch 2: loss=0.8396 dev Acc=0.5610 Macro-F1=0.5464 用时 62s
+[17:25:16]   [fold 7] epoch 3: loss=0.7329 dev Acc=0.5552 Macro-F1=0.5285 用时 62s
+[17:26:21]   [fold 7] epoch 4: loss=0.6072 dev Acc=0.6105 Macro-F1=0.5616 用时 62s
+[17:27:27]   [fold 7] epoch 5: loss=0.4885 dev Acc=0.6017 Macro-F1=0.5552 用时 62s
+[17:28:32]   [fold 7] epoch 6: loss=0.3822 dev Acc=0.5901 Macro-F1=0.5443 用时 62s
+[17:28:32] [fold 7] 选中 epoch 4（dev Macro-F1=0.5616），该折总耗时 394s
+[17:28:33] [fold 8/10] train=3106 dev=342 类别计数=[947, 1837, 322] 权重=[1.093, 0.564, 3.215] steps=2334
+[17:29:39]   [fold 8] epoch 1: loss=1.0608 dev Acc=0.5848 Macro-F1=0.3855 用时 62s
+[17:30:44]   [fold 8] epoch 2: loss=0.8904 dev Acc=0.6287 Macro-F1=0.5653 用时 62s
+[17:31:50]   [fold 8] epoch 3: loss=0.7693 dev Acc=0.5906 Macro-F1=0.5522 用时 62s
+[17:32:55]   [fold 8] epoch 4: loss=0.5901 dev Acc=0.6491 Macro-F1=0.5562 用时 62s
+[17:34:00]   [fold 8] epoch 5: loss=0.4480 dev Acc=0.6140 Macro-F1=0.5433 用时 62s
+[17:35:06]   [fold 8] epoch 6: loss=0.3438 dev Acc=0.6140 Macro-F1=0.5398 用时 62s
+[17:35:06] [fold 8] 选中 epoch 2（dev Macro-F1=0.5653），该折总耗时 394s
+[17:35:07] [fold 9/10] train=3108 dev=340 类别计数=[949, 1837, 322] 权重=[1.092, 0.564, 3.217] steps=2334
+[17:36:13]   [fold 9] epoch 1: loss=1.0589 dev Acc=0.6235 Macro-F1=0.4089 用时 63s
+[17:37:18]   [fold 9] epoch 2: loss=0.8862 dev Acc=0.6118 Macro-F1=0.5791 用时 62s
+[17:38:23]   [fold 9] epoch 3: loss=0.7290 dev Acc=0.6088 Macro-F1=0.5602 用时 62s
+[17:39:29]   [fold 9] epoch 4: loss=0.5522 dev Acc=0.6853 Macro-F1=0.6199 用时 62s
+[17:40:34]   [fold 9] epoch 5: loss=0.4327 dev Acc=0.6824 Macro-F1=0.6288 用时 62s
+[17:41:40]   [fold 9] epoch 6: loss=0.3256 dev Acc=0.6765 Macro-F1=0.6397 用时 62s
+[17:41:40] [fold 9] 选中 epoch 6（dev Macro-F1=0.6397），该折总耗时 393s
+[17:41:40] [fold 10/10] train=3102 dev=346 类别计数=[946, 1836, 320] 权重=[1.093, 0.563, 3.231] steps=2328
+[17:42:48]   [fold 10] epoch 1: loss=1.0972 dev Acc=0.6214 Macro-F1=0.5157 用时 64s
+[17:44:03]   [fold 10] epoch 2: loss=0.9634 dev Acc=0.6185 Macro-F1=0.5886 用时 72s
+[17:45:13]   [fold 10] epoch 3: loss=0.8010 dev Acc=0.5954 Macro-F1=0.5848 用时 65s
+[17:46:26]   [fold 10] epoch 4: loss=0.6946 dev Acc=0.6503 Macro-F1=0.6357 用时 70s
+[17:47:38]   [fold 10] epoch 5: loss=0.5732 dev Acc=0.6561 Macro-F1=0.6120 用时 68s
+[17:48:53]   [fold 10] epoch 6: loss=0.4813 dev Acc=0.6503 Macro-F1=0.6064 用时 71s
+[17:48:53] [fold 10] 选中 epoch 4（dev Macro-F1=0.6357），该折总耗时 433s
+[17:48:53] == 汇总：袋外（OOF）与测试集评估 ==
+[17:48:55] [OOF 3448] Acc=0.6595 Macro-F1=0.6243 CI95=[0.6046,0.6423]
+[17:48:56] [测试集 308] Acc=0.6656 Macro-F1=0.6081 CI95=[0.5379,0.6746]
+[17:48:56]   Clear Reply: P=0.4889 R=0.5570 F1=0.5207 (n=79)
+[17:48:56]   Ambivalent: P=0.8000 R=0.6990 F1=0.7461 (n=206)
+[17:48:56]   Clear Non-Reply: P=0.4474 R=0.7391 F1=0.5574 (n=23)
+[17:48:56]   [单折测试] fold 1: Acc=0.6461 Macro-F1=0.5563
+[17:48:56]   [单折测试] fold 2: Acc=0.6429 Macro-F1=0.5725
+[17:48:56]   [单折测试] fold 3: Acc=0.6299 Macro-F1=0.5933
+[17:48:56]   [单折测试] fold 4: Acc=0.6461 Macro-F1=0.5497
+[17:48:56]   [单折测试] fold 5: Acc=0.6104 Macro-F1=0.5660
+[17:48:56]   [单折测试] fold 6: Acc=0.6299 Macro-F1=0.5846
+[17:48:56]   [单折测试] fold 7: Acc=0.6169 Macro-F1=0.5723
+[17:48:56]   [单折测试] fold 8: Acc=0.6721 Macro-F1=0.5849
+[17:48:56]   [单折测试] fold 9: Acc=0.6461 Macro-F1=0.5622
+[17:48:56]   [单折测试] fold 10: Acc=0.6234 Macro-F1=0.5608
+[17:48:56]   单折测试 均值±标准差：Acc=0.6364±0.0180，Macro-F1=0.5703±0.0139
+[17:48:57] == 句对微调完成 ==

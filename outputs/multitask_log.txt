@@ -1,0 +1,40 @@
+[17:49:16] == RoBERTa 多任务微调 model=roberta-base lr=2e-05 epochs=6 ev_w=0.5 weighted=True/False folds=5 ==
+[17:50:39] [fold 1] ep 1 loss=2.0479 dev_f1=0.4962 (83s)
+[17:51:58] [fold 1] ep 2 loss=1.7062 dev_f1=0.5382 (162s)
+[17:53:17] [fold 1] ep 3 loss=1.4622 dev_f1=0.5369 (241s)
+[17:54:33] [fold 1] ep 4 loss=1.2258 dev_f1=0.6040 (317s)
+[17:55:45] [fold 1] ep 5 loss=1.0265 dev_f1=0.6211 (389s)
+[17:56:54] [fold 1] ep 6 loss=0.8564 dev_f1=0.6304 (458s)
+[17:56:56] [fold 1] best ep=6 dev_f1=0.6304
+[17:58:05] [fold 2] ep 1 loss=2.0448 dev_f1=0.4754 (69s)
+[17:59:17] [fold 2] ep 2 loss=1.7451 dev_f1=0.5715 (141s)
+[18:00:28] [fold 2] ep 3 loss=1.4974 dev_f1=0.5861 (212s)
+[18:01:36] [fold 2] ep 4 loss=1.2696 dev_f1=0.5814 (280s)
+[18:02:42] [fold 2] ep 5 loss=1.0357 dev_f1=0.5980 (346s)
+[18:03:50] [fold 2] ep 6 loss=0.8793 dev_f1=0.5770 (414s)
+[18:03:50] [fold 2] best ep=5 dev_f1=0.5980
+[18:04:57] [fold 3] ep 1 loss=2.0433 dev_f1=0.3583 (67s)
+[18:06:06] [fold 3] ep 2 loss=1.7229 dev_f1=0.5772 (136s)
+[18:07:14] [fold 3] ep 3 loss=1.4402 dev_f1=0.5634 (204s)
+[18:08:20] [fold 3] ep 4 loss=1.1575 dev_f1=0.5989 (270s)
+[18:09:28] [fold 3] ep 5 loss=0.9061 dev_f1=0.5969 (338s)
+[18:10:36] [fold 3] ep 6 loss=0.7225 dev_f1=0.6025 (406s)
+[18:10:37] [fold 3] best ep=6 dev_f1=0.6025
+[18:11:44] [fold 4] ep 1 loss=2.0389 dev_f1=0.5404 (66s)
+[18:12:54] [fold 4] ep 2 loss=1.7459 dev_f1=0.5701 (136s)
+[18:14:04] [fold 4] ep 3 loss=1.5468 dev_f1=0.6104 (206s)
+[18:15:14] [fold 4] ep 4 loss=1.3174 dev_f1=0.6059 (277s)
+[18:16:25] [fold 4] ep 5 loss=1.1213 dev_f1=0.6101 (348s)
+[18:17:38] [fold 4] ep 6 loss=0.9453 dev_f1=0.5860 (421s)
+[18:17:38] [fold 4] best ep=3 dev_f1=0.6104
+[18:18:50] [fold 5] ep 1 loss=2.0393 dev_f1=0.5339 (71s)
+[18:20:03] [fold 5] ep 2 loss=1.7667 dev_f1=0.5634 (145s)
+[18:21:16] [fold 5] ep 3 loss=1.5549 dev_f1=0.5955 (218s)
+[18:22:32] [fold 5] ep 4 loss=1.3168 dev_f1=0.5933 (294s)
+[18:23:40] [fold 5] ep 5 loss=1.1158 dev_f1=0.5916 (361s)
+[18:24:51] [fold 5] ep 6 loss=0.9370 dev_f1=0.5921 (432s)
+[18:24:51] [fold 5] best ep=3 dev_f1=0.5955
+[18:24:55] [OOF] Acc=0.6598 F1=0.6208
+[18:24:55] [TEST] Acc=0.6753 F1=0.6089 CM=[[39, 36, 4], [38, 152, 16], [0, 6, 17]]
+[18:24:58] [TEST clarity-head] Acc=0.6461 F1=0.5881
+[18:24:58] [TEST evasion-map ] Acc=0.6981 F1=0.6172

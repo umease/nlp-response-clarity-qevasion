@@ -1,0 +1,17 @@
+Using the latest cached version of the dataset since ailsntua/QEvasion couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'default' at C:\Users\linxiaojie\.cache\huggingface\datasets\ailsntua___q_evasion\default\0.0.0\3afc18f0b582b3cfdb927822cff57ddc6e871f9c (last modified on Tue Dec  8 14:33:13 2026).
+[18:38:03] [最终模型 OOF] Acc=0.6726 Macro-F1=0.6304
+[18:38:03] [最终模型 TEST] Acc=0.7338 Macro-F1=0.6617 CI=[0.5871,0.7306]
+[18:38:03] per-class: Clear Reply: P=0.5882 R=0.5063 F1=0.5442, Ambivalent: P=0.8019 R=0.8252 F1=0.8134, Clear Non-Reply: P=0.5714 R=0.6957 F1=0.6275
+[18:38:03] CM: [[40, 35, 4], [28, 170, 8], [0, 7, 16]]
+[18:38:26] vs 旧三视图 Δ=+0.0149 CI=(-0.014945124813016544, 0.04512243142699504)
+[18:38:26] vs RoBERTa10 Δ=+0.0536 CI=(0.007711464295499063, 0.09494045237826454)
+[18:38:33] TF-IDF + LR: Acc=0.5325 F1=0.4486
+[18:38:39] 冻结 E5-small + LR: Acc=0.5519 F1=0.4537
+[18:38:46] RoBERTa-base 5 折: Acc=0.6688 F1=0.5984
+[18:38:52] RoBERTa-base 10 折: Acc=0.6656 F1=0.6081
+[18:38:58] RoBERTa 多任务 5 折: Acc=0.6753 F1=0.6089
+[18:39:04] DeBERTa-v3-base（Duluth）: Acc=0.6201 F1=0.5841
+[18:39:10] 旧三视图融合: Acc=0.7240 F1=0.6468
+[18:39:15] 最终融合: Acc=0.7338 F1=0.6617
+[18:39:16] saved fig23 / fig24
