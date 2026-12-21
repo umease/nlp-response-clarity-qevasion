@@ -25,6 +25,7 @@
 ├── replot_transfer_figs.py    # 仅根据已保存 JSON 重绘 fig7 / fig8（不重新训练）
 ├── demo.py                    # 命令行交互测试：输入问题与回答，查看基分类器、验证器与融合结果
 ├── app.py                     # 可视化检验平台（Streamlit）：指标复核、样本浏览、实时判定、图表
+├── configs/                   # 迁移配置：字段映射与标签映射（qevasion_adapter.json、qnli_adapter.json）
 ├── requirements.txt
 ├── outputs/                   # 指标、预测文件（含概率）、日志、模型缓存
 └── figures/                   # 报告图表 fig1–fig24
@@ -57,11 +58,52 @@ streamlit run app.py              # 可视化检验平台（浏览器打开 http
 
 实现注意：transformers 5.x 默认加载自定义 kernels 时需要联网，脚本统一使用 `use_kernels=False`；本机 PyTorch 上非 fused 的 `AdamW` 在 bf16 训练中会出现 NaN，微调脚本使用 `AdamW(fused=True)`。`microsoft/deberta-v3-base` 的本地缓存检查点为 fp16，直接加载会在 AdamW 更新时溢出为 NaN，`run_duluth.py` 显式以 `dtype=torch.float32` 加载并在 bf16 autocast 下训练，同时指定 `attn_implementation="eager"`（transformers 5.x 下 DeBERTa-v3 不支持 sdpa），并需要安装 `sentencepiece`。若 Hugging Face 无法直连，可设置 `HF_ENDPOINT=https://hf-mirror.com` 并预先缓存 `ailsntua/QEvasion`、`nyu-mll/glue`、`roberta-base`、`microsoft/deberta-v3-base`、`intfloat/e5-small-v2`。
 
+## 迁移配置（字段映射与标签映射）
+
+统一适配器把不同数据集的样本整理为 `{text_a, text_b, label, group}`，字段名与标签映射写在 `configs/` 下，由 `common.load_adapter_config` 读取；训练、评价、预测输出与可视化代码保持不变，替换配置文件即可切换迁移数据集。
+
+`configs/qevasion_adapter.json`（主任务三分类）：
+
+```json
+{
+  "dataset_name": "ailsntua/QEvasion",
+  "text_a_column": "question",
+  "text_b_column": "interview_answer",
+  "label_column": "clarity_label",
+  "label_mapping": {"Clear Reply": "Clear Reply", "Ambivalent Reply": "Ambivalent",
+                    "Ambivalent": "Ambivalent", "Clear Non-Reply": "Clear Non-Reply"},
+  "label_names": ["Clear Reply", "Ambivalent", "Clear Non-Reply"],
+  "fine_label_column": "evasion_label",
+  "group_column": "url",
+  "max_length": 512
+}
+```
+
+`configs/qnli_adapter.json`（迁移任务二分类，`run_transfer.py` 与 `run_transfer_finetune.py` 实际读取）：
+
+```json
+{
+  "dataset_name": "nyu-mll/glue",
+  "config_name": "qnli",
+  "splits": {"train": "train", "eval": "validation"},
+  "text_a_column": "question",
+  "text_b_column": "sentence",
+  "label_column": "label",
+  "label_mapping": {"0": "entailment", "1": "not_entailment"},
+  "label_names": ["entailment", "not_entailment"],
+  "group_column": null,
+  "max_length": 256,
+  "sampling": {"n_train": 4000, "n_eval": 800, "train_seed": 42, "eval_seed": 43}
+}
+```
+
+注意 HF `glue/qnli` 的 `label` 为 `ClassLabel(names=['entailment', 'not_entailment'])`，即 0 = entailment、1 = not_entailment；验证集抽样后 entailment 406 条、not_entailment 394 条，训练集 2007 与 1993 条。QNLI 的 test 没有公开标签，评估使用 validation；`group_column` 为 `null`，交叉验证改为按标签分层。预测文件与指标 JSON 中的类别名按 `label_names` 顺序输出（`prob_entailment`、`prob_not_entailment`）。
+
 ## 可视化检验平台（app.py）
 
 `app.py` 用 Streamlit 把 `outputs/` 里的预测文件、指标 JSON 与 `figures/` 图表组织成可交互页面，用于独立检验报告中的每个数字：
 
-- **总览**：主任务（最终融合 0.6617 / Accuracy 0.7338、旧三视图 0.6468、RoBERTa 5 折 0.5984、10 折 0.6081、多任务 0.6089、DeBERTa（Duluth）0.5841）、迁移（QNLI RoBERTa 0.8835）与数据效率的核心指标。
+- **总览**：主任务（最终融合 0.6617 / Accuracy 0.7338、旧三视图 0.6468、RoBERTa 5 折 0.5984、10 折 0.6081、多任务 0.6089、DeBERTa（Duluth）0.5841）、迁移（QNLI RoBERTa 0.8834）与数据效率的核心指标。
 - **指标复核**：选择模型后从 `predictions_*.csv` 重算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`finetune10_metrics.json`、`multitask_metrics.json`、`duluth_metrics.json`、`ensemble_metrics.json`、`final_metrics.json`、`ensemble4_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；可现场重训 TF-IDF 三个配置与 E5 编码并对比（实测差异均为 0.0000）；另有 RoBERTa 5 折 / 10 折、多任务与 DeBERTa 的袋外（OOF）复核，以及同源采访分组、错误互补与长度分桶的复核。
 - **样本浏览**：按真实/预测标签、置信度、关键词筛选 308 条测试样本（含最终融合、旧三视图、多任务、RoBERTa 10 折 / 5 折、DeBERTa 预测）与 3448 条袋外样本，查看全文与三类概率。
 - **实时判定**：输入英文问题与回答，查看基分类器、验证器、双视图融合与级联的概率和判定；载入测试集样本时显示真实标签（gold）、RoBERTa、DeBERTa、旧三视图与最终融合的缓存概率，并标注各模型预测是否与 gold 一致。
@@ -114,17 +156,17 @@ RoBERTa 五折袋外（训练集 3448 条）：Accuracy 0.6508、Macro-F1 0.6090
 | 直接迁移（源域词表） | 0.5463 | 0.5459 | [0.514, 0.585] |
 | 适配后训练（目标域词表） | 0.5750 | 0.5728 | [0.540, 0.608] |
 | 冻结 E5-small + LR | 0.6475 | 0.6469 | [0.612, 0.680] |
-| RoBERTa-base 句对微调 | 0.8838 | 0.8835 | [0.859, 0.906] |
+| RoBERTa-base 句对微调 | 0.8838 | 0.8834 | [0.861, 0.906] |
 
 数据效率（QNLI，5 个随机种子，Macro-F1 均值 ± 标准差）：
 
 | 训练比例 | 样本数 | TF-IDF | E5-small | RoBERTa | RoBERTa 相对完整训练 |
 |----------|--------|--------|----------|---------|----------------------|
-| 10% | 400 | 0.5370 ± 0.0182 | 0.5605 ± 0.0135 | 0.7505 ± 0.0398 | 85.5% |
-| 30% | 1200 | 0.5586 ± 0.0083 | 0.6074 ± 0.0126 | 0.8383 ± 0.0082 | 95.5% |
-| 100% | 4000 | 0.5728 ± 0.0000 | 0.6469 ± 0.0000 | 0.8782 ± 0.0056 | 100.0% |
+| 10% | 400 | 0.5370 ± 0.0182 | 0.5605 ± 0.0135 | 0.7468 ± 0.0456 | 85.2% |
+| 30% | 1200 | 0.5586 ± 0.0083 | 0.6074 ± 0.0126 | 0.8356 ± 0.0104 | 95.3% |
+| 100% | 4000 | 0.5728 ± 0.0000 | 0.6469 ± 0.0000 | 0.8767 ± 0.0110 | 100.0% |
 
-RoBERTa 全量单次运行（种子 42）为 Accuracy 0.8838、Macro-F1 0.8835；数据效率的 100% 列为 5 个种子从头微调的均值 0.8782，两者相差 0.38 个百分点，来自 GPU 非确定性算子与 bf16 累加顺序。
+RoBERTa 全量单次运行（种子 42）为 Accuracy 0.8838、Macro-F1 0.8834；数据效率的 100% 列为 5 个种子从头微调的均值 0.8767，两者相差 0.67 个百分点，来自 GPU 非确定性算子与 bf16 累加顺序。
 
 附加探索（QEvasion 测试集，训练集 5 折分组交叉验证选规则与阈值）：
 

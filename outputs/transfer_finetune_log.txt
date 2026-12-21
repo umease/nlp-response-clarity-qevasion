@@ -1,77 +1,77 @@
-[00:35:49] == 迁移任务 QNLI：RoBERTa-base 句对微调 ==
-[00:35:49] device=cuda, model=roberta-base, max_len=256, bs=16, lr=2e-05, epochs=3, warmup=0.1, wd=0.01
-[00:35:51] QNLI 抽样：train=4000 分布=[2007, 1993]，val=800 分布=[406, 394]
-[00:35:51] 分词完成：train 平均 51 子词，val 平均 52 子词，耗时 0.1s
-[00:35:51] == 步骤1：QNLI 全量 4000 条微调（种子 42） ==
-[00:36:15]   [QNLI-100%] epoch 1: val Acc=0.8700 Macro-F1=0.8697
-[00:36:35]   [QNLI-100%] epoch 2: val Acc=0.8825 Macro-F1=0.8824
-[00:36:54]   [QNLI-100%] epoch 3: val Acc=0.8838 Macro-F1=0.8835
-[00:36:54]   [QNLI-100%] 用时 63s（n_train=4000）
-[00:36:56] [QNLI 句对微调] Acc=0.8838 Macro-F1=0.8835 CI95=[0.8593,0.9062]
-[00:36:56]   not_entailment: P=0.8614 R=0.9187 F1=0.8892 (n=406)
-[00:36:56]   entailment: P=0.9101 R=0.8477 F1=0.8778 (n=394)
-[00:36:56] == 步骤2：QNLI 数据效率（10% / 30% / 100%，5 个种子） ==
-[00:36:59]   [QNLI-10%-s42] epoch 1: val Acc=0.5075 Macro-F1=0.3367
-[00:37:02]   [QNLI-10%-s42] epoch 2: val Acc=0.5250 Macro-F1=0.3769
-[00:37:04]   [QNLI-10%-s42] epoch 3: val Acc=0.7900 Macro-F1=0.7871
-[00:37:04]   [QNLI-10%-s42] 用时 9s（n_train=400）
-[00:37:09]   [QNLI-10%-s43] epoch 1: val Acc=0.5075 Macro-F1=0.3367
-[00:37:12]   [QNLI-10%-s43] epoch 2: val Acc=0.6362 Macro-F1=0.6221
-[00:37:15]   [QNLI-10%-s43] epoch 3: val Acc=0.7025 Macro-F1=0.6957
-[00:37:15]   [QNLI-10%-s43] 用时 9s（n_train=400）
-[00:37:19]   [QNLI-10%-s44] epoch 1: val Acc=0.5938 Macro-F1=0.5839
-[00:37:22]   [QNLI-10%-s44] epoch 2: val Acc=0.7338 Macro-F1=0.7323
-[00:37:25]   [QNLI-10%-s44] epoch 3: val Acc=0.7612 Macro-F1=0.7588
-[00:37:25]   [QNLI-10%-s44] 用时 9s（n_train=400）
-[00:37:29]   [QNLI-10%-s45] epoch 1: val Acc=0.5487 Macro-F1=0.4672
-[00:37:32]   [QNLI-10%-s45] epoch 2: val Acc=0.4925 Macro-F1=0.3300
-[00:37:35]   [QNLI-10%-s45] epoch 3: val Acc=0.7262 Macro-F1=0.7249
-[00:37:35]   [QNLI-10%-s45] 用时 9s（n_train=400）
-[00:37:39]   [QNLI-10%-s46] epoch 1: val Acc=0.5312 Macro-F1=0.4097
-[00:37:42]   [QNLI-10%-s46] epoch 2: val Acc=0.7688 Macro-F1=0.7686
-[00:37:45]   [QNLI-10%-s46] epoch 3: val Acc=0.7863 Macro-F1=0.7862
-[00:37:45]   [QNLI-10%-s46] 用时 9s（n_train=400）
-[00:37:46] [10%] n=400 RoBERTa Macro-F1=0.7505±0.0398 Acc=0.7532
-[00:37:53]   [QNLI-30%-s42] epoch 1: val Acc=0.7875 Macro-F1=0.7867
-[00:37:59]   [QNLI-30%-s42] epoch 2: val Acc=0.8413 Macro-F1=0.8407
-[00:38:06]   [QNLI-30%-s42] epoch 3: val Acc=0.8425 Macro-F1=0.8421
-[00:38:06]   [QNLI-30%-s42] 用时 20s（n_train=1200）
-[00:38:14]   [QNLI-30%-s43] epoch 1: val Acc=0.6863 Macro-F1=0.6555
-[00:38:21]   [QNLI-30%-s43] epoch 2: val Acc=0.8100 Macro-F1=0.8084
-[00:38:27]   [QNLI-30%-s43] epoch 3: val Acc=0.8313 Macro-F1=0.8308
-[00:38:27]   [QNLI-30%-s43] 用时 20s（n_train=1200）
-[00:38:36]   [QNLI-30%-s44] epoch 1: val Acc=0.8113 Macro-F1=0.8111
-[00:38:42]   [QNLI-30%-s44] epoch 2: val Acc=0.8213 Macro-F1=0.8195
-[00:38:48]   [QNLI-30%-s44] epoch 3: val Acc=0.8313 Macro-F1=0.8303
-[00:38:48]   [QNLI-30%-s44] 用时 20s（n_train=1200）
-[00:38:57]   [QNLI-30%-s45] epoch 1: val Acc=0.8075 Macro-F1=0.8067
-[00:39:03]   [QNLI-30%-s45] epoch 2: val Acc=0.8375 Macro-F1=0.8375
-[00:39:10]   [QNLI-30%-s45] epoch 3: val Acc=0.8387 Macro-F1=0.8387
-[00:39:10]   [QNLI-30%-s45] 用时 20s（n_train=1200）
-[00:39:18]   [QNLI-30%-s46] epoch 1: val Acc=0.7800 Macro-F1=0.7779
-[00:39:25]   [QNLI-30%-s46] epoch 2: val Acc=0.8050 Macro-F1=0.8024
-[00:39:32]   [QNLI-30%-s46] epoch 3: val Acc=0.8500 Macro-F1=0.8499
-[00:39:32]   [QNLI-30%-s46] 用时 20s（n_train=1200）
-[00:39:33] [30%] n=1200 RoBERTa Macro-F1=0.8383±0.0082 Acc=0.8387
-[00:39:53]   [QNLI-100%-s42] epoch 1: val Acc=0.8538 Macro-F1=0.8537
-[00:40:13]   [QNLI-100%-s42] epoch 2: val Acc=0.8638 Macro-F1=0.8629
-[00:40:33]   [QNLI-100%-s42] epoch 3: val Acc=0.8800 Macro-F1=0.8797
-[00:40:33]   [QNLI-100%-s42] 用时 60s（n_train=4000）
-[00:40:55]   [QNLI-100%-s43] epoch 1: val Acc=0.8075 Macro-F1=0.8023
-[00:41:15]   [QNLI-100%-s43] epoch 2: val Acc=0.8575 Macro-F1=0.8573
-[00:41:35]   [QNLI-100%-s43] epoch 3: val Acc=0.8712 Macro-F1=0.8709
-[00:41:35]   [QNLI-100%-s43] 用时 60s（n_train=4000）
-[00:41:56]   [QNLI-100%-s44] epoch 1: val Acc=0.8438 Macro-F1=0.8428
-[00:42:16]   [QNLI-100%-s44] epoch 2: val Acc=0.8712 Macro-F1=0.8711
-[00:42:36]   [QNLI-100%-s44] epoch 3: val Acc=0.8788 Macro-F1=0.8786
-[00:42:36]   [QNLI-100%-s44] 用时 60s（n_train=4000）
-[00:42:57]   [QNLI-100%-s45] epoch 1: val Acc=0.8538 Macro-F1=0.8530
-[00:43:17]   [QNLI-100%-s45] epoch 2: val Acc=0.8775 Macro-F1=0.8773
-[00:43:37]   [QNLI-100%-s45] epoch 3: val Acc=0.8862 Macro-F1=0.8862
-[00:43:37]   [QNLI-100%-s45] 用时 60s（n_train=4000）
-[00:43:58]   [QNLI-100%-s46] epoch 1: val Acc=0.8475 Macro-F1=0.8464
-[00:44:18]   [QNLI-100%-s46] epoch 2: val Acc=0.8712 Macro-F1=0.8706
-[00:44:38]   [QNLI-100%-s46] epoch 3: val Acc=0.8762 Macro-F1=0.8758
-[00:44:38]   [QNLI-100%-s46] 用时 60s（n_train=4000）
-[00:44:39] [100%] n=4000 RoBERTa Macro-F1=0.8782±0.0056 Acc=0.8785
-[00:44:40] == QNLI 句对微调与数据效率完成 ==
+[01:46:32] == 迁移任务 QNLI：RoBERTa-base 句对微调 ==
+[01:46:32] device=cuda, model=roberta-base, max_len=256, bs=16, lr=2e-05, epochs=3, warmup=0.1, wd=0.01
+[01:46:35] QNLI 抽样：train=4000 分布=[2007, 1993]，val=800 分布=[406, 394]
+[01:46:35] 分词完成：train 平均 51 子词，val 平均 52 子词，耗时 0.1s
+[01:46:35] == 步骤1：QNLI 全量 4000 条微调（种子 42） ==
+[01:47:04]   [QNLI-100%] epoch 1: val Acc=0.8750 Macro-F1=0.8749
+[01:47:24]   [QNLI-100%] epoch 2: val Acc=0.8925 Macro-F1=0.8925
+[01:47:44]   [QNLI-100%] epoch 3: val Acc=0.8838 Macro-F1=0.8834
+[01:47:44]   [QNLI-100%] 用时 69s（n_train=4000）
+[01:47:46] [QNLI 句对微调] Acc=0.8838 Macro-F1=0.8834 CI95=[0.8612,0.9061]
+[01:47:46]   entailment: P=0.8565 R=0.9261 F1=0.8899 (n=406)
+[01:47:46]   not_entailment: P=0.9169 R=0.8401 F1=0.8768 (n=394)
+[01:47:46] == 步骤2：QNLI 数据效率（10% / 30% / 100%，5 个种子） ==
+[01:47:49]   [QNLI-10%-s42] epoch 1: val Acc=0.5075 Macro-F1=0.3367
+[01:47:52]   [QNLI-10%-s42] epoch 2: val Acc=0.7312 Macro-F1=0.7250
+[01:47:55]   [QNLI-10%-s42] epoch 3: val Acc=0.7887 Macro-F1=0.7870
+[01:47:55]   [QNLI-10%-s42] 用时 9s（n_train=400）
+[01:48:00]   [QNLI-10%-s43] epoch 1: val Acc=0.5075 Macro-F1=0.3367
+[01:48:03]   [QNLI-10%-s43] epoch 2: val Acc=0.6300 Macro-F1=0.5914
+[01:48:06]   [QNLI-10%-s43] epoch 3: val Acc=0.6937 Macro-F1=0.6787
+[01:48:06]   [QNLI-10%-s43] 用时 9s（n_train=400）
+[01:48:11]   [QNLI-10%-s44] epoch 1: val Acc=0.5938 Macro-F1=0.5839
+[01:48:14]   [QNLI-10%-s44] epoch 2: val Acc=0.7338 Macro-F1=0.7323
+[01:48:16]   [QNLI-10%-s44] epoch 3: val Acc=0.7612 Macro-F1=0.7588
+[01:48:16]   [QNLI-10%-s44] 用时 9s（n_train=400）
+[01:48:22]   [QNLI-10%-s45] epoch 1: val Acc=0.5487 Macro-F1=0.4672
+[01:48:25]   [QNLI-10%-s45] epoch 2: val Acc=0.4925 Macro-F1=0.3300
+[01:48:28]   [QNLI-10%-s45] epoch 3: val Acc=0.7262 Macro-F1=0.7249
+[01:48:28]   [QNLI-10%-s45] 用时 9s（n_train=400）
+[01:48:32]   [QNLI-10%-s46] epoch 1: val Acc=0.5262 Macro-F1=0.4000
+[01:48:35]   [QNLI-10%-s46] epoch 2: val Acc=0.7588 Macro-F1=0.7584
+[01:48:38]   [QNLI-10%-s46] epoch 3: val Acc=0.7850 Macro-F1=0.7849
+[01:48:38]   [QNLI-10%-s46] 用时 9s（n_train=400）
+[01:48:40] [10%] n=400 RoBERTa Macro-F1=0.7468±0.0456 Acc=0.7510
+[01:48:47]   [QNLI-30%-s42] epoch 1: val Acc=0.7725 Macro-F1=0.7712
+[01:48:53]   [QNLI-30%-s42] epoch 2: val Acc=0.8013 Macro-F1=0.7979
+[01:49:00]   [QNLI-30%-s42] epoch 3: val Acc=0.8200 Macro-F1=0.8192
+[01:49:00]   [QNLI-30%-s42] 用时 20s（n_train=1200）
+[01:49:09]   [QNLI-30%-s43] epoch 1: val Acc=0.7625 Macro-F1=0.7545
+[01:49:15]   [QNLI-30%-s43] epoch 2: val Acc=0.8313 Macro-F1=0.8312
+[01:49:22]   [QNLI-30%-s43] epoch 3: val Acc=0.8425 Macro-F1=0.8424
+[01:49:22]   [QNLI-30%-s43] 用时 20s（n_train=1200）
+[01:49:30]   [QNLI-30%-s44] epoch 1: val Acc=0.8113 Macro-F1=0.8111
+[01:49:36]   [QNLI-30%-s44] epoch 2: val Acc=0.8213 Macro-F1=0.8195
+[01:49:42]   [QNLI-30%-s44] epoch 3: val Acc=0.8325 Macro-F1=0.8314
+[01:49:42]   [QNLI-30%-s44] 用时 19s（n_train=1200）
+[01:49:51]   [QNLI-30%-s45] epoch 1: val Acc=0.7600 Macro-F1=0.7531
+[01:49:57]   [QNLI-30%-s45] epoch 2: val Acc=0.8425 Macro-F1=0.8425
+[01:50:04]   [QNLI-30%-s45] epoch 3: val Acc=0.8438 Macro-F1=0.8437
+[01:50:04]   [QNLI-30%-s45] 用时 20s（n_train=1200）
+[01:50:13]   [QNLI-30%-s46] epoch 1: val Acc=0.7388 Macro-F1=0.7280
+[01:50:20]   [QNLI-30%-s46] epoch 2: val Acc=0.8137 Macro-F1=0.8124
+[01:50:26]   [QNLI-30%-s46] epoch 3: val Acc=0.8413 Macro-F1=0.8412
+[01:50:26]   [QNLI-30%-s46] 用时 20s（n_train=1200）
+[01:50:28] [30%] n=1200 RoBERTa Macro-F1=0.8356±0.0104 Acc=0.8360
+[01:50:48]   [QNLI-100%-s42] epoch 1: val Acc=0.8575 Macro-F1=0.8574
+[01:51:07]   [QNLI-100%-s42] epoch 2: val Acc=0.8662 Macro-F1=0.8655
+[01:51:26]   [QNLI-100%-s42] epoch 3: val Acc=0.8712 Macro-F1=0.8708
+[01:51:26]   [QNLI-100%-s42] 用时 59s（n_train=4000）
+[01:51:48]   [QNLI-100%-s43] epoch 1: val Acc=0.8413 Macro-F1=0.8408
+[01:52:08]   [QNLI-100%-s43] epoch 2: val Acc=0.8638 Macro-F1=0.8637
+[01:52:27]   [QNLI-100%-s43] epoch 3: val Acc=0.8688 Macro-F1=0.8683
+[01:52:27]   [QNLI-100%-s43] 用时 59s（n_train=4000）
+[01:52:49]   [QNLI-100%-s44] epoch 1: val Acc=0.8375 Macro-F1=0.8370
+[01:53:09]   [QNLI-100%-s44] epoch 2: val Acc=0.8688 Macro-F1=0.8686
+[01:53:29]   [QNLI-100%-s44] epoch 3: val Acc=0.8675 Macro-F1=0.8671
+[01:53:29]   [QNLI-100%-s44] 用时 60s（n_train=4000）
+[01:53:51]   [QNLI-100%-s45] epoch 1: val Acc=0.8350 Macro-F1=0.8333
+[01:54:11]   [QNLI-100%-s45] epoch 2: val Acc=0.8762 Macro-F1=0.8762
+[01:54:31]   [QNLI-100%-s45] epoch 3: val Acc=0.8900 Macro-F1=0.8899
+[01:54:31]   [QNLI-100%-s45] 用时 61s（n_train=4000）
+[01:54:54]   [QNLI-100%-s46] epoch 1: val Acc=0.8575 Macro-F1=0.8575
+[01:55:15]   [QNLI-100%-s46] epoch 2: val Acc=0.8762 Macro-F1=0.8757
+[01:55:35]   [QNLI-100%-s46] epoch 3: val Acc=0.8875 Macro-F1=0.8874
+[01:55:35]   [QNLI-100%-s46] 用时 62s（n_train=4000）
+[01:55:36] [100%] n=4000 RoBERTa Macro-F1=0.8767±0.0110 Acc=0.8770
+[01:55:37] == QNLI 句对微调与数据效率完成 ==

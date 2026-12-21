@@ -1,0 +1,17 @@
+{
+  "dataset_name": "ailsntua/QEvasion",
+  "text_a_column": "question",
+  "text_b_column": "interview_answer",
+  "label_column": "clarity_label",
+  "label_mapping": {
+    "Clear Reply": "Clear Reply",
+    "Ambivalent Reply": "Ambivalent",
+    "Ambivalent": "Ambivalent",
+    "Clear Non-Reply": "Clear Non-Reply"
+  },
+  "label_names": ["Clear Reply", "Ambivalent", "Clear Non-Reply"],
+  "fine_label_column": "evasion_label",
+  "group_column": "url",
+  "max_length": 512,
+  "note": "主任务三分类。数据中的 Ambivalent Reply 统一记为 Ambivalent；测试集 president/title/date 缺失，分组使用 url 是否与训练集重叠。"
+}

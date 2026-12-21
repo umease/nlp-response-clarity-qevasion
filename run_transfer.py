@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from common import (SEED, LABELS, OUT_DIR, FIG_DIR, Tee, log, set_seed, evaluate,
-                    save_predictions, save_json, pair_text)
+                    save_predictions, save_json, pair_text, load_adapter_config)
 
 matplotlib.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 matplotlib.rcParams["axes.unicode_minus"] = False
@@ -26,21 +26,35 @@ from datasets import load_dataset
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
+# 字段映射与标签映射来自 configs/qnli_adapter.json（0=entailment、1=not_entailment）
+ADAPTER = load_adapter_config("qnli_adapter.json")
+LABELS_BIN = ADAPTER["label_names"]
+
+
+def to_ids(rows, indices):
+    """按适配器配置把原始标签映射为 0/1。"""
+    lmap = ADAPTER["label_mapping"]
+    col = ADAPTER["label_column"]
+    return np.array([LABELS_BIN.index(lmap[str(rows[i][col])]) for i in indices])
+
+
 log("== 步骤1：读取 QNLI（nyu-mll/glue） ==")
-qnli = load_dataset("nyu-mll/glue", "qnli")
-raw_train, raw_val = qnli["train"], qnli["validation"]
+qnli = load_dataset(ADAPTER["dataset_name"], ADAPTER.get("config_name", "qnli"))
+raw_train = qnli[ADAPTER["splits"]["train"]]
+raw_val = qnli[ADAPTER["splits"]["eval"]]
 log(f"官方划分 train={len(raw_train)} validation={len(raw_val)}（test 无公开标签）")
 
-N_TRAIN, N_VAL = 4000, 800
-tr_idx = np.random.RandomState(SEED).choice(len(raw_train), N_TRAIN, replace=False)
-va_idx = np.random.RandomState(SEED + 1).choice(len(raw_val), N_VAL, replace=False)
+N_TRAIN = ADAPTER["sampling"]["n_train"]
+N_VAL = ADAPTER["sampling"]["n_eval"]
+tr_idx = np.random.RandomState(ADAPTER["sampling"]["train_seed"]).choice(len(raw_train), N_TRAIN, replace=False)
+va_idx = np.random.RandomState(ADAPTER["sampling"]["eval_seed"]).choice(len(raw_val), N_VAL, replace=False)
 
-tr_q = [raw_train[i]["question"] for i in tr_idx]
-tr_s = [raw_train[i]["sentence"] for i in tr_idx]
-tr_y = np.array([raw_train[i]["label"] for i in tr_idx])
-va_q = [raw_val[i]["question"] for i in va_idx]
-va_s = [raw_val[i]["sentence"] for i in va_idx]
-va_y = np.array([raw_val[i]["label"] for i in va_idx])
+tr_q = [raw_train[i][ADAPTER["text_a_column"]] for i in tr_idx]
+tr_s = [raw_train[i][ADAPTER["text_b_column"]] for i in tr_idx]
+tr_y = to_ids(raw_train, tr_idx)
+va_q = [raw_val[i][ADAPTER["text_a_column"]] for i in va_idx]
+va_s = [raw_val[i][ADAPTER["text_b_column"]] for i in va_idx]
+va_y = to_ids(raw_val, va_idx)
 log(f"抽样后 train={len(tr_y)} 分布={np.bincount(tr_y).tolist()}，val={len(va_y)} 分布={np.bincount(va_y).tolist()}")
 
 tr_pairs = set(zip(tr_q, tr_s))
@@ -59,6 +73,8 @@ results = {"sampling": {"n_train": N_TRAIN, "n_val": N_VAL,
 
 def eval_binary(y_true, y_pred):
     res = evaluate(y_true, y_pred, labels=[0, 1], n_boot=1000)
+    pc = res["per_class"]
+    res["per_class"] = {LABELS_BIN[0]: pc["Clear Reply"], LABELS_BIN[1]: pc["Ambivalent"]}
     return res
 
 
@@ -94,7 +110,7 @@ res = eval_binary(va_y, pred_d)
 results["direct_transfer"] = {"name": "直接迁移（源域词表+重训分类头）", **res}
 log(f"[直接迁移] Acc={res['accuracy']:.4f} Macro-F1={res['macro_f1']:.4f}")
 save_predictions(os.path.join(OUT_DIR, "predictions_transfer_direct.csv"), list(range(len(va_y))),
-                 va_y, pred_d, proba_d, labels=["not_entailment", "entailment"])
+                 va_y, pred_d, proba_d, labels=LABELS_BIN)
 
 # 3.2 适配后训练：目标域重拟合词表
 set_seed(SEED)
@@ -105,7 +121,7 @@ res = eval_binary(va_y, pred_a)
 results["adapted_train"] = {"name": "适配后训练（目标域重拟合词表）", **res}
 log(f"[适配后训练] Acc={res['accuracy']:.4f} Macro-F1={res['macro_f1']:.4f} 目标域词表大小={len(vec_tgt.vocabulary_)}")
 save_predictions(os.path.join(OUT_DIR, "predictions_transfer_adapted.csv"), list(range(len(va_y))),
-                 va_y, pred_a, proba_a, labels=["not_entailment", "entailment"])
+                 va_y, pred_a, proba_a, labels=LABELS_BIN)
 
 # 3.3 冻结 E5-small + LR（与主实验统一 query/passage 前缀）
 log("== 步骤3：冻结 E5-small 编码 QNLI ==")
@@ -127,7 +143,7 @@ res = eval_binary(va_y, pred_e5)
 results["e5_transfer"] = {"name": "冻结 E5-small + LR", **res}
 log(f"[冻结 E5-small + LR] Acc={res['accuracy']:.4f} Macro-F1={res['macro_f1']:.4f}")
 save_predictions(os.path.join(OUT_DIR, "predictions_transfer_e5.csv"), list(range(len(va_y))),
-                 va_y, pred_e5, proba_e5, labels=["not_entailment", "entailment"])
+                 va_y, pred_e5, proba_e5, labels=LABELS_BIN)
 
 # ---------- 数据效率扩展 ----------
 log("== 步骤4：数据效率扩展（10% / 30% / 100%，5 个种子） ==")

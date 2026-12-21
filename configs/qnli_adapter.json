@@ -1,0 +1,17 @@
+{
+  "dataset_name": "nyu-mll/glue",
+  "config_name": "qnli",
+  "splits": {"train": "train", "eval": "validation"},
+  "text_a_column": "question",
+  "text_b_column": "sentence",
+  "label_column": "label",
+  "label_mapping": {
+    "0": "entailment",
+    "1": "not_entailment"
+  },
+  "label_names": ["entailment", "not_entailment"],
+  "group_column": null,
+  "max_length": 256,
+  "sampling": {"n_train": 4000, "n_eval": 800, "train_seed": 42, "eval_seed": 43},
+  "note": "迁移任务二分类。HF glue/qnli 的 label 为 ClassLabel(names=['entailment','not_entailment'])，即 0=entailment、1=not_entailment；test 无公开标签，评估使用 validation。"
+}

@@ -23,7 +23,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from common import (SEED, OUT_DIR, FIG_DIR, Tee, log, set_seed, evaluate,
-                    save_predictions, save_json)
+                    save_predictions, save_json, load_adapter_config)
 
 matplotlib.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 matplotlib.rcParams["axes.unicode_minus"] = False
@@ -50,17 +50,30 @@ log(f"device={DEVICE}, model={MODEL_NAME}, max_len={MAX_LEN}, bs={BATCH_SIZE}, l
     f"epochs={EPOCHS}, warmup={WARMUP_RATIO}, wd={WEIGHT_DECAY}")
 
 from datasets import load_dataset
-qnli = load_dataset("nyu-mll/glue", "qnli")
-raw_train, raw_val = qnli["train"], qnli["validation"]
-N_TRAIN, N_VAL = 4000, 800
-tr_idx = np.random.RandomState(SEED).choice(len(raw_train), N_TRAIN, replace=False)
-va_idx = np.random.RandomState(SEED + 1).choice(len(raw_val), N_VAL, replace=False)
-tr_q = [raw_train[i]["question"] for i in tr_idx]
-tr_s = [raw_train[i]["sentence"] for i in tr_idx]
-tr_y = np.array([raw_train[i]["label"] for i in tr_idx])
-va_q = [raw_val[i]["question"] for i in va_idx]
-va_s = [raw_val[i]["sentence"] for i in va_idx]
-va_y = np.array([raw_val[i]["label"] for i in va_idx])
+# 字段映射与标签映射来自 configs/qnli_adapter.json（0=entailment、1=not_entailment）
+ADAPTER = load_adapter_config("qnli_adapter.json")
+LABELS_BIN = ADAPTER["label_names"]
+qnli = load_dataset(ADAPTER["dataset_name"], ADAPTER.get("config_name", "qnli"))
+raw_train = qnli[ADAPTER["splits"]["train"]]
+raw_val = qnli[ADAPTER["splits"]["eval"]]
+N_TRAIN = ADAPTER["sampling"]["n_train"]
+N_VAL = ADAPTER["sampling"]["n_eval"]
+tr_idx = np.random.RandomState(ADAPTER["sampling"]["train_seed"]).choice(len(raw_train), N_TRAIN, replace=False)
+va_idx = np.random.RandomState(ADAPTER["sampling"]["eval_seed"]).choice(len(raw_val), N_VAL, replace=False)
+tr_q = [raw_train[i][ADAPTER["text_a_column"]] for i in tr_idx]
+tr_s = [raw_train[i][ADAPTER["text_b_column"]] for i in tr_idx]
+va_q = [raw_val[i][ADAPTER["text_a_column"]] for i in va_idx]
+va_s = [raw_val[i][ADAPTER["text_b_column"]] for i in va_idx]
+
+
+def to_ids(rows, indices):
+    lmap = ADAPTER["label_mapping"]
+    col = ADAPTER["label_column"]
+    return np.array([LABELS_BIN.index(lmap[str(rows[i][col])]) for i in indices])
+
+
+tr_y = to_ids(raw_train, tr_idx)
+va_y = to_ids(raw_val, va_idx)
 log(f"QNLI 抽样：train={len(tr_y)} 分布={np.bincount(tr_y).tolist()}，"
     f"val={len(va_y)} 分布={np.bincount(va_y).tolist()}")
 
@@ -157,7 +170,7 @@ def finetune(train_indices, seed, tag):
 def binary_eval(y_true, y_pred):
     res = evaluate(y_true, y_pred, labels=[0, 1], n_boot=1000)
     pc = res["per_class"]
-    res["per_class"] = {"not_entailment": pc["Clear Reply"], "entailment": pc["Ambivalent"]}
+    res["per_class"] = {LABELS_BIN[0]: pc["Clear Reply"], LABELS_BIN[1]: pc["Ambivalent"]}
     return res
 
 
@@ -172,7 +185,7 @@ log(f"[QNLI 句对微调] Acc={res_full['accuracy']:.4f} Macro-F1={res_full['mac
 for lab, m in res_full["per_class"].items():
     log(f"  {lab}: P={m['precision']:.4f} R={m['recall']:.4f} F1={m['f1']:.4f} (n={m['support']})")
 save_predictions(os.path.join(OUT_DIR, "predictions_transfer_roberta.csv"), list(range(N_VAL)),
-                 va_y, pred_full, probs_full, labels=["not_entailment", "entailment"])
+                 va_y, pred_full, probs_full, labels=LABELS_BIN)
 
 # ---------- 数据效率：10% / 30% / 100%，5 个种子 ----------
 log("== 步骤2：QNLI 数据效率（10% / 30% / 100%，5 个种子） ==")

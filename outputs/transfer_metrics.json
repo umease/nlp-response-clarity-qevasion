@@ -23,13 +23,13 @@
       0.35118913824446835
     ],
     "per_class": {
-      "Clear Reply": {
+      "entailment": {
         "precision": 0.5075,
         "recall": 1.0,
         "f1": 0.6733001658374793,
         "support": 406
       },
-      "Ambivalent": {
+      "not_entailment": {
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
@@ -58,13 +58,13 @@
       0.5852853581942844
     ],
     "per_class": {
-      "Clear Reply": {
+      "entailment": {
         "precision": 0.5579514824797843,
         "recall": 0.5098522167487685,
         "f1": 0.5328185328185329,
         "support": 406
       },
-      "Ambivalent": {
+      "not_entailment": {
         "precision": 0.5361305361305362,
         "recall": 0.583756345177665,
         "f1": 0.5589307411907655,
@@ -93,13 +93,13 @@
       0.6075066045517558
     ],
     "per_class": {
-      "Clear Reply": {
+      "entailment": {
         "precision": 0.5982142857142857,
         "recall": 0.49507389162561577,
         "f1": 0.5417789757412399,
         "support": 406
       },
-      "Ambivalent": {
+      "not_entailment": {
         "precision": 0.5581896551724138,
         "recall": 0.6573604060913706,
         "f1": 0.6037296037296037,
@@ -128,13 +128,13 @@
       0.6799108096567645
     ],
     "per_class": {
-      "Clear Reply": {
+      "entailment": {
         "precision": 0.6455399061032864,
         "recall": 0.6773399014778325,
         "f1": 0.6610576923076923,
         "support": 406
       },
-      "Ambivalent": {
+      "not_entailment": {
         "precision": 0.6497326203208557,
         "recall": 0.616751269035533,
         "f1": 0.6328125,

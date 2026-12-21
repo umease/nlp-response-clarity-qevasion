@@ -26,8 +26,22 @@ NAME_MAP = {"Ambivalent Reply": "Ambivalent"}
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(ROOT, "outputs")
 FIG_DIR = os.path.join(ROOT, "figures")
+CONFIG_DIR = os.path.join(ROOT, "configs")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(FIG_DIR, exist_ok=True)
+
+
+def load_adapter_config(name):
+    """读取 configs/ 下的字段与标签映射配置，返回统一适配器字典。"""
+    path = name if os.path.isabs(name) else os.path.join(CONFIG_DIR, name)
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f)
+    required = ["dataset_name", "text_a_column", "text_b_column", "label_column",
+                "label_mapping", "label_names"]
+    missing = [k for k in required if k not in cfg]
+    if missing:
+        raise KeyError(f"适配器配置缺少字段: {missing}")
+    return cfg
 
 
 def set_seed(seed=SEED):

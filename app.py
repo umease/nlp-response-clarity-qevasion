@@ -205,7 +205,7 @@ def page_overview():
     c3.metric("迁移任务 Macro-F1（QNLI RoBERTa）", fmt(tf["full"]["metrics"]["macro_f1"]),
               help="QNLI 验证集 800 条；冻结 E5 0.6469，TF-IDF 0.5728")
     c4.metric("数据效率：RoBERTa 10% 相对完整训练", f"{rb10 / rb100:.1%}",
-              help="0.7505 / 0.8782；TF-IDF 为 93.8%，E5 为 86.6%")
+              help="0.7468 / 0.8767；TF-IDF 为 93.8%，E5 为 86.6%")
 
     st.markdown("### 主任务结果（QEvasion 测试集 308 条）")
     e4 = read_json("ensemble4_metrics.json")
@@ -240,7 +240,7 @@ def page_overview():
         "- **指标复核**：从 `predictions_*.csv` 重新计算 Accuracy、Macro-F1、类别级指标与混淆矩阵，与 `metrics.json`、`finetune_metrics.json`、`finetune10_metrics.json`、`multitask_metrics.json`、`duluth_metrics.json`、`ensemble_metrics.json`、`final_metrics.json`、`transfer_metrics.json`、`transfer_finetune_metrics.json` 逐项对比；还可现场重训 TF-IDF 三个配置与 E5 编码，独立复现报告数字。\n"
         "- **样本浏览**：按真实标签、预测标签、置信度、关键词筛选 308 条测试样本与 3448 条袋外样本（RoBERTa 5 折 / 10 折、多任务、DeBERTa），查看全文与三类概率。\n"
         "- **实时判定**：输入任意英文问题与回答，查看基分类器（E5）、验证器（TF-IDF）、双视图融合与级联的概率和判定；载入测试集样本时同时显示 RoBERTa、DeBERTa、三视图与最终融合的缓存概率。\n"
-        "- **图表与迁移**：查看 fig1–fig24（含 10 折验证曲线、最终融合对比与混淆矩阵）、QNLI 迁移（含 RoBERTa 0.8835）与数据效率（含 RoBERTa 列），并从迁移预测文件复核。")
+        "- **图表与迁移**：查看 fig1–fig24（含 10 折验证曲线、最终融合对比与混淆矩阵）、QNLI 迁移（含 RoBERTa 0.8834）与数据效率（含 RoBERTa 列），并从迁移预测文件复核。")
 
     st.info("若只想快速验证报告可信度：进入“指标复核”，点“重训 TF-IDF 并对比”，约 15 秒即可看到重训结果与报告值的差异。")
 
@@ -843,9 +843,9 @@ FIG_INFO = [
     ("fig6_e5_confusion.png", "图 6  冻结 E5-small + LR 混淆矩阵（测试集 308 条）",
      "Clear Reply 判对 26 条、44 条判为 Ambivalent；Ambivalent 中 51 条判为 Clear Reply，错误结构与 TF-IDF 一致。"),
     ("fig7_data_efficiency.png", "图 7  QNLI 数据效率扩展（5 个随机种子，误差棒为标准差）",
-     "10% 标注下 TF-IDF 达完整训练的 93.8%，E5 为 86.6%，RoBERTa 为 85.5%；RoBERTa 仅用 10%（400 条）的 0.7505 已高于 E5 全量（4000 条）的 0.6469。"),
+     "10% 标注下 TF-IDF 达完整训练的 93.8%，E5 为 86.6%，RoBERTa 为 85.2%；RoBERTa 仅用 10%（400 条）的 0.7468 已高于 E5 全量（4000 条）的 0.6469。"),
     ("fig8_transfer_compare.png", "图 8  QNLI 迁移设置对比（验证集 800 条）",
-     "多数类基线 0.3367，直接迁移 0.5459，适配训练 0.5728，冻结 E5 0.6469，RoBERTa 句对微调 0.8835。"),
+     "多数类基线 0.3367，直接迁移 0.5459，适配训练 0.5728，冻结 E5 0.6469，RoBERTa 句对微调 0.8834。"),
     ("fig9_innovation_dev.png", "图 9  袋外选择过程（上：硬规则级联随阈值；下：双视图融合权重）",
      "规则与阈值、融合权重均在训练集 5 折分组交叉验证上选择，测试集只评估一次。"),
     ("fig10_innovation_test.png", "图 10  测试集对比（附加探索四种方法）",
