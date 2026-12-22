@@ -97,7 +97,7 @@ streamlit run app.py              # 可视化检验平台（浏览器打开 http
 }
 ```
 
-注意 HF `glue/qnli` 的 `label` 为 `ClassLabel(names=['entailment', 'not_entailment'])`，即 0 = entailment、1 = not_entailment；验证集抽样后 entailment 406 条、not_entailment 394 条，训练集 2007 与 1993 条。QNLI 的 test 没有公开标签，评估使用 validation；`group_column` 为 `null`，交叉验证改为按标签分层。预测文件与指标 JSON 中的类别名按 `label_names` 顺序输出（`prob_entailment`、`prob_not_entailment`）。
+注意 HF `glue/qnli` 的 `label` 为 `ClassLabel(names=['entailment', 'not_entailment'])`，即 0 = entailment、1 = not_entailment；验证集抽样后 entailment 406 条、not_entailment 394 条，训练集 2007 与 1993 条。QNLI 的 test 没有公开标签，评估使用 validation；`group_column` 为 `null`，迁移实验不做交叉验证，直接以官方 validation 为评估集；训练集、评估集与数据效率子集均为固定种子的无放回随机抽样。预测文件与指标 JSON 中的类别名按 `label_names` 顺序输出（`prob_entailment`、`prob_not_entailment`）。
 
 ## 可视化检验平台（app.py）
 
